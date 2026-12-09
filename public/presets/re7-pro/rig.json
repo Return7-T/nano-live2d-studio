@@ -1,0 +1,1131 @@
+{
+  "id": "preset-re7-pro-nb3",
+  "name": "Re7·07少女（厚涂新立绘 v3）",
+  "version": "3.0.0-painterly-sym",
+  "sourceImageUrl": "/presets/re7-pro/source.png",
+  "width": 864,
+  "height": 1152,
+  "createdWith": "preset",
+  "createdAt": 1796823200000,
+  "modelNote": "全新对称正面厚涂立绘 · 2K 高精 36 层（零后发穿帮 / 独立静止下睫毛 / 发冠深度锁定 / 互斥单层口型）",
+  "landmarks": {
+    "headPivot": {
+      "x": 0.5104166666666666,
+      "y": 0.2680208333333333
+    },
+    "neckPivot": {
+      "x": 0.5104166666666666,
+      "y": 0.29989583333333336
+    },
+    "headCenter": {
+      "x": 0.5104166666666666,
+      "y": 0.19010416666666666
+    },
+    "faceRadius": {
+      "rx": 0.09490740740740741,
+      "ry": 0.08854166666666667
+    },
+    "eyeR": {
+      "x": 0.46296296296296297,
+      "y": 0.2035590277777778,
+      "w": 0.05324074074074074,
+      "h": 0.028645833333333332
+    },
+    "eyeL": {
+      "x": 0.5601851851851852,
+      "y": 0.20225694444444445,
+      "w": 0.05092592592592592,
+      "h": 0.027777777777777776
+    },
+    "nose": {
+      "x": 0.511,
+      "y": 0.216
+    },
+    "mouth": {
+      "x": 0.5121527777777778,
+      "y": 0.2478298611111111,
+      "w": 0.04513888888888889,
+      "h": 0.014756944444444444
+    },
+    "browR": {
+      "x": 0.464,
+      "y": 0.17,
+      "w": 0.05
+    },
+    "browL": {
+      "x": 0.558,
+      "y": 0.17,
+      "w": 0.05
+    },
+    "earR": {
+      "x": 0.415,
+      "y": 0.21
+    },
+    "earL": {
+      "x": 0.605,
+      "y": 0.21
+    },
+    "cheekR": {
+      "x": 0.448,
+      "y": 0.228
+    },
+    "cheekL": {
+      "x": 0.574,
+      "y": 0.228
+    },
+    "bustCenter": {
+      "x": 0.51,
+      "y": 0.43,
+      "w": 0.22,
+      "h": 0.12
+    },
+    "hairRootR": {
+      "x": 0.3351851851851852,
+      "y": 0.14038194444444443
+    },
+    "hairRootL": {
+      "x": 0.6655092592592593,
+      "y": 0.14038194444444443
+    },
+    "bangsRoot": {
+      "x": 0.515,
+      "y": 0.075
+    },
+    "hasLongBackHair": false
+  },
+  "parts": [
+    {
+      "id": "twin_tail_r",
+      "name": "右双马尾（画左）",
+      "role": "twin_tail_r",
+      "group": "hair",
+      "imageUrl": "/presets/re7-pro/parts/twin_tail_r.png",
+      "zIndex": 14,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.42,
+      "pivot": {
+        "x": 0.3351851851851852,
+        "y": 0.14038194444444443
+      },
+      "bounds": {
+        "x": 8,
+        "y": 111,
+        "w": 341,
+        "h": 634
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "physicsWeight": 1,
+      "followHead": 0.92,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "twin_tail_l",
+      "name": "左双马尾（画右）",
+      "role": "twin_tail_l",
+      "group": "hair",
+      "imageUrl": "/presets/re7-pro/parts/twin_tail_l.png",
+      "zIndex": 15,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.42,
+      "pivot": {
+        "x": 0.6655092592592593,
+        "y": 0.14038194444444443
+      },
+      "bounds": {
+        "x": 517,
+        "y": 111,
+        "w": 344,
+        "h": 634
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "physicsWeight": 1,
+      "followHead": 0.92,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "arm_r",
+      "name": "右臂与袖子（画左）",
+      "role": "arm_r",
+      "group": "body",
+      "imageUrl": "/presets/re7-pro/parts/arm_r.png",
+      "zIndex": 18,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.08,
+      "pivot": {
+        "x": 0.385417,
+        "y": 0.387069
+      },
+      "bounds": {
+        "x": 95.0,
+        "y": 395.0,
+        "w": 260.0,
+        "h": 572.0
+      },
+      "meshCols": 10,
+      "meshRows": 16,
+      "physicsWeight": 0.55,
+      "followHead": 0,
+      "source": "micro-split"
+    },
+    {
+      "id": "arm_l",
+      "name": "左臂与袖子（画右）",
+      "role": "arm_l",
+      "group": "body",
+      "imageUrl": "/presets/re7-pro/parts/arm_l.png",
+      "zIndex": 18,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.08,
+      "pivot": {
+        "x": 0.622685,
+        "y": 0.387069
+      },
+      "bounds": {
+        "x": 519.0,
+        "y": 395.0,
+        "w": 249.0,
+        "h": 572.0
+      },
+      "meshCols": 10,
+      "meshRows": 16,
+      "physicsWeight": 0.55,
+      "followHead": 0,
+      "source": "micro-split"
+    },
+    {
+      "id": "body",
+      "name": "身体与服装（含颈塞）",
+      "role": "body",
+      "group": "body",
+      "imageUrl": "/presets/re7-pro/parts/body.png",
+      "zIndex": 20,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.1,
+      "pivot": {
+        "x": 0.511,
+        "y": 0.295
+      },
+      "bounds": {
+        "x": 221.0,
+        "y": 279.0,
+        "w": 424.0,
+        "h": 873.0
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "physicsWeight": 0.35,
+      "followHead": 0.08,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "neck_shadow",
+      "name": "动态下颌颈影（蒙版）",
+      "role": "neck_shadow",
+      "group": "body",
+      "imageUrl": "/presets/re7-pro/parts/neck_shadow.png",
+      "zIndex": 22,
+      "visible": true,
+      "opacity": 0.85,
+      "depth": -0.06,
+      "pivot": {
+        "x": 0.5104166666666666,
+        "y": 0.2680208333333333
+      },
+      "bounds": {
+        "x": 414,
+        "y": 304,
+        "w": 53,
+        "h": 35
+      },
+      "meshCols": 6,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 0.45,
+      "clipBy": "body",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "ear_r",
+      "name": "右耳（画左·反视差）",
+      "role": "ear_r",
+      "group": "head",
+      "imageUrl": "/presets/re7-pro/parts/ear_r.png",
+      "zIndex": 28,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.32,
+      "pivot": {
+        "x": 0.415,
+        "y": 0.21
+      },
+      "bounds": {
+        "x": 350,
+        "y": 226,
+        "w": 41,
+        "h": 55
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "ear_l",
+      "name": "左耳（画右·反视差）",
+      "role": "ear_l",
+      "group": "head",
+      "imageUrl": "/presets/re7-pro/parts/ear_l.png",
+      "zIndex": 29,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.32,
+      "pivot": {
+        "x": 0.605,
+        "y": 0.21
+      },
+      "bounds": {
+        "x": 493,
+        "y": 222,
+        "w": 45,
+        "h": 56
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "head_base",
+      "name": "无耳脸部底模（保留原厚涂光影）",
+      "role": "head_base",
+      "group": "head",
+      "imageUrl": "/presets/re7-pro/parts/head_base.png",
+      "zIndex": 35,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.05,
+      "pivot": {
+        "x": 0.511,
+        "y": 0.268
+      },
+      "bounds": {
+        "x": 359,
+        "y": 117,
+        "w": 164,
+        "h": 204
+      },
+      "meshCols": 16,
+      "meshRows": 16,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "nose",
+      "name": "鼻尖（高景深视差）",
+      "role": "nose",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/nose.png",
+      "zIndex": 38,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.88,
+      "pivot": {
+        "x": 0.511,
+        "y": 0.216
+      },
+      "bounds": {
+        "x": 429,
+        "y": 242,
+        "w": 26,
+        "h": 29
+      },
+      "meshCols": 2,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_sclera",
+      "name": "右眼眼白（饱满蒙版基体）",
+      "role": "eye_r_sclera",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_sclera.png",
+      "zIndex": 42,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.72,
+      "pivot": {
+        "x": 0.464,
+        "y": 0.198
+      },
+      "bounds": {
+        "x": 377,
+        "y": 218,
+        "w": 46,
+        "h": 33
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_sclera",
+      "name": "左眼眼白（饱满蒙版基体）",
+      "role": "eye_l_sclera",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_sclera.png",
+      "zIndex": 43,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.72,
+      "pivot": {
+        "x": 0.558,
+        "y": 0.198
+      },
+      "bounds": {
+        "x": 462,
+        "y": 217,
+        "w": 44,
+        "h": 32
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_iris",
+      "name": "右眼虹膜与高光（裁剪）",
+      "role": "eye_r_iris",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_iris.png",
+      "zIndex": 44,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.46469907407407407,
+        "y": 0.203125
+      },
+      "bounds": {
+        "x": 384,
+        "y": 218,
+        "w": 35,
+        "h": 32
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_r_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_iris",
+      "name": "左眼虹膜与高光（裁剪）",
+      "role": "eye_l_iris",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_iris.png",
+      "zIndex": 45,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.5572916666666666,
+        "y": 0.20225694444444445
+      },
+      "bounds": {
+        "x": 464,
+        "y": 217,
+        "w": 35,
+        "h": 32
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_l_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_highlight_sub",
+      "name": "右眼次高光",
+      "role": "eye_r_highlight_sub",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_highlight_sub.png",
+      "zIndex": 46,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.46469907407407407,
+        "y": 0.203125
+      },
+      "bounds": {
+        "x": 384,
+        "y": 218,
+        "w": 35,
+        "h": 32
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_r_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_highlight_sub",
+      "name": "左眼次高光",
+      "role": "eye_l_highlight_sub",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_highlight_sub.png",
+      "zIndex": 47,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.5572916666666666,
+        "y": 0.20225694444444445
+      },
+      "bounds": {
+        "x": 464,
+        "y": 217,
+        "w": 35,
+        "h": 32
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_l_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_highlight_main",
+      "name": "右眼果冻主高光",
+      "role": "eye_r_highlight_main",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_highlight_main.png",
+      "zIndex": 48,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.46469907407407407,
+        "y": 0.203125
+      },
+      "bounds": {
+        "x": 384,
+        "y": 218,
+        "w": 35,
+        "h": 32
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_r_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_highlight_main",
+      "name": "左眼果冻主高光",
+      "role": "eye_l_highlight_main",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_highlight_main.png",
+      "zIndex": 49,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5572916666666666,
+        "y": 0.20225694444444445
+      },
+      "bounds": {
+        "x": 464,
+        "y": 217,
+        "w": 35,
+        "h": 32
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_l_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_lashes_lower",
+      "name": "右眼下睫毛（独立静止基线）",
+      "role": "eye_r_lashes_lower",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_lashes_lower.png",
+      "zIndex": 50,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.73,
+      "pivot": {
+        "x": 0.464,
+        "y": 0.2124
+      },
+      "bounds": {
+        "x": 376,
+        "y": 236,
+        "w": 40,
+        "h": 17
+      },
+      "meshCols": 6,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_lashes_lower",
+      "name": "左眼下睫毛（独立静止基线）",
+      "role": "eye_l_lashes_lower",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_lashes_lower.png",
+      "zIndex": 51,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.73,
+      "pivot": {
+        "x": 0.558,
+        "y": 0.2124
+      },
+      "bounds": {
+        "x": 468,
+        "y": 234,
+        "w": 38,
+        "h": 18
+      },
+      "meshCols": 6,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_lashes_upper",
+      "name": "右眼上睫毛（纯上眼线弧变形）",
+      "role": "eye_r_lashes_upper",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_lashes_upper.png",
+      "zIndex": 52,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.464,
+        "y": 0.19
+      },
+      "bounds": {
+        "x": 362,
+        "y": 211,
+        "w": 63,
+        "h": 36
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_lashes_upper",
+      "name": "左眼上睫毛（纯上眼线弧变形）",
+      "role": "eye_l_lashes_upper",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_lashes_upper.png",
+      "zIndex": 53,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.558,
+        "y": 0.19
+      },
+      "bounds": {
+        "x": 459,
+        "y": 209,
+        "w": 60,
+        "h": 35
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_crease",
+      "name": "右眼双眼皮褶皱",
+      "role": "eye_r_crease",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_crease.png",
+      "zIndex": 54,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.464,
+        "y": 0.18136000000000002
+      },
+      "bounds": {
+        "x": 381,
+        "y": 210,
+        "w": 35,
+        "h": 12
+      },
+      "meshCols": 6,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_crease",
+      "name": "左眼双眼皮褶皱",
+      "role": "eye_l_crease",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_crease.png",
+      "zIndex": 55,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.558,
+        "y": 0.18136000000000002
+      },
+      "bounds": {
+        "x": 460,
+        "y": 208,
+        "w": 35,
+        "h": 18
+      },
+      "meshCols": 6,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_closed",
+      "name": "右眼闭眼弧线",
+      "role": "eye_r_closed",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_r_closed.png",
+      "zIndex": 56,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.464,
+        "y": 0.20600000000000002
+      },
+      "bounds": {
+        "x": 365,
+        "y": 217,
+        "w": 61,
+        "h": 27
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_closed",
+      "name": "左眼闭眼弧线",
+      "role": "eye_l_closed",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/eye_l_closed.png",
+      "zIndex": 57,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.558,
+        "y": 0.20600000000000002
+      },
+      "bounds": {
+        "x": 459,
+        "y": 216,
+        "w": 60,
+        "h": 26
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_cavity",
+      "name": "口腔内壁（蒙版基体）",
+      "role": "mouth_cavity",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/mouth_cavity.png",
+      "zIndex": 60,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5121527777777778,
+        "y": 0.2478298611111111
+      },
+      "bounds": {
+        "x": 420,
+        "y": 271,
+        "w": 44,
+        "h": 32
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_tongue",
+      "name": "舌头（口腔蒙版）",
+      "role": "mouth_tongue",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/mouth_tongue.png",
+      "zIndex": 61,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5121527777777778,
+        "y": 0.2478298611111111
+      },
+      "bounds": {
+        "x": 420,
+        "y": 271,
+        "w": 44,
+        "h": 32
+      },
+      "meshCols": 6,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "mouth_cavity",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_teeth",
+      "name": "上排牙齿（口腔蒙版）",
+      "role": "mouth_teeth",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/mouth_teeth.png",
+      "zIndex": 62,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5121527777777778,
+        "y": 0.2478298611111111
+      },
+      "bounds": {
+        "x": 420,
+        "y": 271,
+        "w": 44,
+        "h": 32
+      },
+      "meshCols": 6,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "mouth_cavity",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_lip_open",
+      "name": "张口水润唇边",
+      "role": "mouth_lip_open",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/mouth_lip_open.png",
+      "zIndex": 63,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5121527777777778,
+        "y": 0.2478298611111111
+      },
+      "bounds": {
+        "x": 420,
+        "y": 271,
+        "w": 44,
+        "h": 32
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_pout",
+      "name": "嘟嘴 / O·U 圆唇",
+      "role": "mouth_pout",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/mouth_pout.png",
+      "zIndex": 64,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.77,
+      "pivot": {
+        "x": 0.511,
+        "y": 0.238
+      },
+      "bounds": {
+        "x": 428,
+        "y": 271,
+        "w": 28,
+        "h": 32
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_closed",
+      "name": "闭口微笑唇线",
+      "role": "mouth_closed",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/mouth_closed.png",
+      "zIndex": 65,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.511,
+        "y": 0.238
+      },
+      "bounds": {
+        "x": 423,
+        "y": 277,
+        "w": 39,
+        "h": 17
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "brow_r",
+      "name": "右眉毛（画左）",
+      "role": "brow_r",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/brow_r.png",
+      "zIndex": 68,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.464,
+        "y": 0.17
+      },
+      "bounds": {
+        "x": 366,
+        "y": 192,
+        "w": 61,
+        "h": 21
+      },
+      "meshCols": 8,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "brow_l",
+      "name": "左眉毛（画右）",
+      "role": "brow_l",
+      "group": "face",
+      "imageUrl": "/presets/re7-pro/parts/brow_l.png",
+      "zIndex": 69,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.558,
+        "y": 0.17
+      },
+      "bounds": {
+        "x": 455,
+        "y": 190,
+        "w": 59,
+        "h": 18
+      },
+      "meshCols": 8,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "hair_side_r",
+      "name": "右侧发（画左·二段物理）",
+      "role": "hair_side_r",
+      "group": "hair",
+      "imageUrl": "/presets/re7-pro/parts/hair_side_r.png",
+      "zIndex": 72,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.8,
+      "pivot": {
+        "x": 0.4293,
+        "y": 0.11499999999999999
+      },
+      "bounds": {
+        "x": 332,
+        "y": 242,
+        "w": 72,
+        "h": 160
+      },
+      "meshCols": 10,
+      "meshRows": 14,
+      "physicsWeight": 0.85,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "hair_side_l",
+      "name": "左侧发（画右·二段物理）",
+      "role": "hair_side_l",
+      "group": "hair",
+      "imageUrl": "/presets/re7-pro/parts/hair_side_l.png",
+      "zIndex": 73,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.8,
+      "pivot": {
+        "x": 0.5927,
+        "y": 0.11499999999999999
+      },
+      "bounds": {
+        "x": 463,
+        "y": 239,
+        "w": 78,
+        "h": 155
+      },
+      "meshCols": 10,
+      "meshRows": 14,
+      "physicsWeight": 0.85,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "front_hair",
+      "name": "中刘海与头顶发冠",
+      "role": "front_hair",
+      "group": "hair",
+      "imageUrl": "/presets/re7-pro/parts/front_hair.png",
+      "zIndex": 76,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.88,
+      "pivot": {
+        "x": 0.515,
+        "y": 0.075
+      },
+      "bounds": {
+        "x": 286,
+        "y": 54,
+        "w": 293,
+        "h": 232
+      },
+      "meshCols": 14,
+      "meshRows": 12,
+      "physicsWeight": 0.55,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "ahoge",
+      "name": "独立呆毛（弹性物理）",
+      "role": "ahoge",
+      "group": "hair",
+      "imageUrl": "/presets/re7-pro/parts/ahoge.png",
+      "zIndex": 78,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.9,
+      "pivot": {
+        "x": 0.511,
+        "y": 0.045
+      },
+      "bounds": {
+        "x": 362,
+        "y": 4,
+        "w": 112,
+        "h": 84
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 1,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    }
+  ]
+}

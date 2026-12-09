@@ -1,0 +1,184 @@
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, KeyRound, Loader2, ShieldCheck, X, AlertCircle } from 'lucide-react';
+import {
+  DEFAULT_API_CONFIG,
+  loadApiConfig,
+  saveApiConfig,
+  testConnectionApi,
+  type StoredApiConfig,
+} from '../services/api';
+
+interface ApiSettingsModalProps {
+  open: boolean;
+  hasServerKey: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export const ApiSettingsModal: React.FC<ApiSettingsModalProps> = ({
+  open,
+  hasServerKey,
+  onClose,
+  onSaved,
+}) => {
+  const [cfg, setCfg] = useState<StoredApiConfig>(DEFAULT_API_CONFIG);
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setCfg(loadApiConfig());
+      setTestResult(null);
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  const handleTest = async () => {
+    setTesting(true);
+    setTestResult(null);
+    try {
+      const res = await testConnectionApi(cfg);
+      if (res.ok) {
+        setTestResult({ ok: true, msg: res.message || `连接成功 (${res.latencyMs}ms)` });
+      } else {
+        setTestResult({ ok: false, msg: res.error || '连接失败' });
+      }
+    } catch (err: any) {
+      setTestResult({ ok: false, msg: err?.message || '网络请求失败' });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const handleSave = () => {
+    saveApiConfig(cfg);
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4">
+      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center">
+              <KeyRound className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold">Google 官方 Gemini API 设置</h3>
+              <p className="text-[11px] text-slate-500">
+                仅对接官方 Gemini API（v1beta Interactions · Nano Banana 3）
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          {hasServerKey && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex items-center gap-2 text-xs text-emerald-800">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              服务端 `.env` 已配置 `GEMINI_API_KEY`，留空下方密钥即可直接使用服务端密钥。
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold mb-1.5">Google Gemini API Key</label>
+            <input
+              type="password"
+              value={cfg.apiKey}
+              onChange={(e) => setCfg((c) => ({ ...c, apiKey: e.target.value }))}
+              placeholder={hasServerKey ? '留空将使用服务端 .env 中的密钥' : 'AIzaSy...'}
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono-num focus:border-orange-500 focus:outline-none"
+            />
+            <p className="text-[11px] text-slate-500 mt-1">
+              密钥仅保存在你的浏览器 localStorage 中（BYOK），从{' '}
+              <a
+                href="https://aistudio.google.com/apikey"
+                target="_blank"
+                rel="noreferrer"
+                className="text-orange-600 hover:underline"
+              >
+                Google AI Studio
+              </a>{' '}
+              获取。
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1.5">图像拆件模型</label>
+              <input
+                type="text"
+                value={cfg.imageModel}
+                onChange={(e) => setCfg((c) => ({ ...c, imageModel: e.target.value }))}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono-num focus:border-orange-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1.5">视觉锚点模型</label>
+              <input
+                type="text"
+                value={cfg.visionModel}
+                onChange={(e) => setCfg((c) => ({ ...c, visionModel: e.target.value }))}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono-num focus:border-orange-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {testResult && (
+            <div
+              className={`rounded-xl border p-3 flex items-center gap-2 text-xs ${
+                testResult.ok
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-orange-200 bg-orange-50 text-orange-800'
+              }`}
+            >
+              {testResult.ok ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-orange-600 shrink-0" />
+              )}
+              <span>{testResult.msg}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={handleTest}
+            disabled={testing}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-50"
+          >
+            {testing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            测试连通性
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 cursor-pointer"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              onClick={handleSave}
+              className="rounded-lg bg-orange-600 hover:bg-orange-700 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              保存设置
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

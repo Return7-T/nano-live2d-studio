@@ -1,0 +1,106 @@
+{
+  "name": "nano-live2d-studio",
+  "version": "1.0.0",
+  "description": "Nano Banana 3 high-precision Live2D layer decomposition, WebGL2 stencil/Bezier rigging, dual-arm & hair physics, real-time MediaPipe 52-ARKit face tracking, cross-platform Windows/macOS transparent desktop pet, and PSD/ZIP studio.",
+  "author": "Return7-T",
+  "license": "MIT",
+  "homepage": "https://github.com/Return7-T/nano-live2d-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Return7-T/nano-live2d-studio.git"
+  },
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c magenta,cyan \"tsx watch server/index.ts\" \"vite\"",
+    "dev:api": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "desktop": "electron desktop/main.cjs",
+    "desktop:standalone": "vite build && electron desktop/main.cjs",
+    "build:desktop:win": "vite build && npx --yes electron-builder --win",
+    "build:desktop:mac": "vite build && npx --yes electron-builder --mac",
+    "start": "tsx server/index.ts",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "deploy:cf": "vite build && wrangler deploy",
+    "dev:cf": "vite build && wrangler dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "build": {
+    "appId": "com.nanolive2d.desktop",
+    "productName": "NanoLive2D Desktop",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-win-${arch}-${target}.${ext}"
+    },
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Graphics"
+    }
+  },
+  "dependencies": {
+    "@google/genai": "^3.8.0",
+    "@mediapipe/tasks-vision": "^0.10.22-rc.20250304",
+    "@phosphor-icons/react": "^2.1.10",
+    "ag-psd": "^28.1.0",
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.511.0",
+    "motion": "^15.0.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.2",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "concurrently": "^9.1.2",
+    "electron": "^45.6.2",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "wrangler": "^4.14.0"
+  }
+}

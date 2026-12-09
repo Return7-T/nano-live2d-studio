@@ -1,0 +1,1101 @@
+{
+  "id": "preset-re7-girl-nb3",
+  "name": "Re7·07少女（赛璐璐对比版）",
+  "version": "1.0.0-nb3-precision",
+  "sourceImageUrl": "/presets/re7-girl/source.png",
+  "width": 864,
+  "height": 1152,
+  "createdWith": "preset",
+  "createdAt": 1796810549000,
+  "modelNote": "无后发穿帮精修版 · 34 层独立 RGBA（独立静止下睫毛 / 双马尾完整物理 / 零衣袖露底）",
+  "landmarks": {
+    "headPivot": {
+      "x": 0.5,
+      "y": 0.36590277777777774
+    },
+    "neckPivot": {
+      "x": 0.5,
+      "y": 0.41402777777777783
+    },
+    "headCenter": {
+      "x": 0.5,
+      "y": 0.2482638888888889
+    },
+    "faceRadius": {
+      "rx": 0.1400462962962963,
+      "ry": 0.13368055555555555
+    },
+    "eyeR": {
+      "x": 0.43287037037037035,
+      "y": 0.2816840277777778,
+      "w": 0.07175925925925926,
+      "h": 0.04079861111111111
+    },
+    "eyeL": {
+      "x": 0.5677083333333334,
+      "y": 0.2816840277777778,
+      "w": 0.07060185185185185,
+      "h": 0.04079861111111111
+    },
+    "nose": {
+      "x": 0.4988425925925926,
+      "y": 0.3107638888888889
+    },
+    "mouth": {
+      "x": 0.5,
+      "y": 0.3420138888888889,
+      "w": 0.05787037037037037,
+      "h": 0.017361111111111112
+    },
+    "browR": {
+      "x": 0.4270833333333333,
+      "y": 0.23697916666666666,
+      "w": 0.08564814814814815
+    },
+    "browL": {
+      "x": 0.5729166666666666,
+      "y": 0.2365451388888889,
+      "w": 0.08796296296296297
+    },
+    "earR": {
+      "x": 0.3802083333333333,
+      "y": 0.2973090277777778
+    },
+    "earL": {
+      "x": 0.6192129629629629,
+      "y": 0.2981770833333333
+    },
+    "cheekR": {
+      "x": 0.4104629629629629,
+      "y": 0.31184895833333337
+    },
+    "cheekL": {
+      "x": 0.5901157407407408,
+      "y": 0.31184895833333337
+    },
+    "bustCenter": {
+      "x": 0.5,
+      "y": 0.56,
+      "w": 0.36,
+      "h": 0.22
+    },
+    "hairRootR": {
+      "x": 0.342,
+      "y": 0.145
+    },
+    "hairRootL": {
+      "x": 0.658,
+      "y": 0.145
+    },
+    "bangsRoot": {
+      "x": 0.495,
+      "y": 0.105
+    },
+    "hasLongBackHair": false
+  },
+  "parts": [
+    {
+      "id": "twin_tail_r",
+      "name": "右双马尾（画左）",
+      "role": "twin_tail_r",
+      "group": "hair",
+      "imageUrl": "/presets/re7-girl/parts/twin_tail_r.png",
+      "zIndex": 14,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.42,
+      "pivot": {
+        "x": 0.342,
+        "y": 0.145
+      },
+      "bounds": {
+        "x": 50,
+        "y": 121,
+        "w": 286,
+        "h": 703
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "physicsWeight": 1,
+      "followHead": 0.92,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the COMPLETE, 100% SOLID hair twin-tail / long side hair bundle on the VIEWER'S LEFT half of the image (including its hair tie/ribbon). Solidly complete any strands occluded behind shoulders or arms. Remove the head, face, body, bangs, back hair, and the right-side twin-tail completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "twin_tail_l",
+      "name": "左双马尾（画右）",
+      "role": "twin_tail_l",
+      "group": "hair",
+      "imageUrl": "/presets/re7-girl/parts/twin_tail_l.png",
+      "zIndex": 15,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.42,
+      "pivot": {
+        "x": 0.658,
+        "y": 0.145
+      },
+      "bounds": {
+        "x": 486,
+        "y": 121,
+        "w": 328,
+        "h": 703
+      },
+      "meshCols": 12,
+      "meshRows": 20,
+      "physicsWeight": 1,
+      "followHead": 0.92,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the COMPLETE, 100% SOLID hair twin-tail / long side hair bundle on the VIEWER'S RIGHT half of the image (including its hair tie/ribbon). Solidly complete any strands occluded behind shoulders or arms. Remove the head, face, body, bangs, back hair, and the left-side twin-tail completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "arm_r",
+      "name": "右臂与袖子（画左）",
+      "role": "arm_r",
+      "group": "body",
+      "imageUrl": "/presets/re7-girl/parts/arm_r.png",
+      "zIndex": 18,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.08,
+      "pivot": {
+        "x": 0.346065,
+        "y": 0.496832
+      },
+      "bounds": {
+        "x": 133.0,
+        "y": 520.0,
+        "w": 192.0,
+        "h": 585.0
+      },
+      "meshCols": 10,
+      "meshRows": 16,
+      "physicsWeight": 0.55,
+      "followHead": 0,
+      "source": "micro-split"
+    },
+    {
+      "id": "arm_l",
+      "name": "左臂与袖子（画右）",
+      "role": "arm_l",
+      "group": "body",
+      "imageUrl": "/presets/re7-girl/parts/arm_l.png",
+      "zIndex": 18,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.08,
+      "pivot": {
+        "x": 0.652199,
+        "y": 0.496832
+      },
+      "bounds": {
+        "x": 538.0,
+        "y": 520.0,
+        "w": 193.0,
+        "h": 585.0
+      },
+      "meshCols": 10,
+      "meshRows": 16,
+      "physicsWeight": 0.55,
+      "followHead": 0,
+      "source": "micro-split"
+    },
+    {
+      "id": "body",
+      "name": "身体与服装（含颈塞）",
+      "role": "body",
+      "group": "body",
+      "imageUrl": "/presets/re7-girl/parts/body.png",
+      "zIndex": 20,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.1,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.425
+      },
+      "bounds": {
+        "x": 225.0,
+        "y": 382.0,
+        "w": 414.0,
+        "h": 770.0
+      },
+      "meshCols": 14,
+      "meshRows": 18,
+      "physicsWeight": 0.35,
+      "followHead": 0.08,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the COMPLETE, 100% SOLID neck, collar, shoulders, jacket/outfit, arms, and torso. Remove the head, face, ears, and ALL hair strands. Solidly paint skin and fabric wherever hair overlapped so there are ZERO hair-shaped holes. LIVE2D NECK-PLUG: Extend the neck cylinder cleanly upward by 25% into the hidden jaw area with a smooth rounded skin top so head tilt and nod never expose a gap. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "neck_shadow",
+      "name": "动态下颌颈影（蒙版）",
+      "role": "neck_shadow",
+      "group": "body",
+      "imageUrl": "/presets/re7-girl/parts/neck_shadow.png",
+      "zIndex": 22,
+      "visible": true,
+      "opacity": 0.9,
+      "depth": -0.06,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.36590277777777774
+      },
+      "bounds": {
+        "x": 394,
+        "y": 414,
+        "w": 77,
+        "h": 52
+      },
+      "meshCols": 6,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 0.45,
+      "clipBy": "body",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "ear_r",
+      "name": "右耳（画左·反视差）",
+      "role": "ear_r",
+      "group": "head",
+      "imageUrl": "/presets/re7-girl/parts/ear_r.png",
+      "zIndex": 28,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.32,
+      "pivot": {
+        "x": 0.392,
+        "y": 0.308
+      },
+      "bounds": {
+        "x": 300,
+        "y": 303,
+        "w": 57,
+        "h": 79
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the single complete anime ear on the VIEWER'S LEFT side of the head (reconstructing any part covered by hair strands cleanly). Remove the face, hair, body, and the opposite ear completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "ear_l",
+      "name": "左耳（画右·反视差）",
+      "role": "ear_l",
+      "group": "head",
+      "imageUrl": "/presets/re7-girl/parts/ear_l.png",
+      "zIndex": 29,
+      "visible": true,
+      "opacity": 1,
+      "depth": -0.32,
+      "pivot": {
+        "x": 0.608,
+        "y": 0.308
+      },
+      "bounds": {
+        "x": 507,
+        "y": 305,
+        "w": 56,
+        "h": 77
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the single complete anime ear on the VIEWER'S RIGHT side of the head (reconstructing any part covered by hair strands cleanly). Remove the face, hair, body, and the opposite ear completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "head_base",
+      "name": "无耳脸部底模（4×4贝塞尔）",
+      "role": "head_base",
+      "group": "head",
+      "imageUrl": "/presets/re7-girl/parts/head_base.png",
+      "zIndex": 35,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.05,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.372
+      },
+      "bounds": {
+        "x": 311,
+        "y": 132,
+        "w": 242,
+        "h": 308
+      },
+      "meshCols": 16,
+      "meshRows": 16,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Paint ONLY the COMPLETE, 100% SOLID, EARLESS, FEATURELESS anime oval head and face skin base (smooth forehead/crown silhouette, temples, cheeks, jawline, chin, subtle soft skin shading). REMOVE ALL HAIR, REMOVE BOTH EARS, REMOVE BOTH EYES AND EYELASHES, REMOVE BOTH EYEBROWS, REMOVE THE NOSE, REMOVE THE MOUTH, and REMOVE THE NECK BELOW THE CHIN cleanly along the jawline. Fill the entire forehead, eye sockets, nose area, and mouth area with smooth, seamless skin tone matching the character's exact complexion so there are ZERO holes or facial features baked onto this base skin layer. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "nose",
+      "name": "鼻尖（高景深视差）",
+      "role": "nose",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/nose.png",
+      "zIndex": 38,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.88,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.312
+      },
+      "bounds": {
+        "x": 422,
+        "y": 346,
+        "w": 18,
+        "h": 24
+      },
+      "meshCols": 2,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the delicate anime nose line/dot and tiny nose shadow from the center of the face. Remove all surrounding skin, eyes, mouth, hair, and body completely. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_r_sclera",
+      "name": "右眼眼白（蒙版基体）",
+      "role": "eye_r_sclera",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_r_sclera.png",
+      "zIndex": 42,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.72,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 343,
+        "y": 301,
+        "w": 62,
+        "h": 47
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Paint ONLY the COMPLETE, 100% SOLID eye-white sclera fill shape for the single eye on the VIEWER'S LEFT half of the image (clean soft-shaded white/cool-grey upper shadow sclera fill covering the entire inner eye opening behind the iris, with NO iris, NO pupil, NO eyelashes, NO skin, NO hair). This shape is used as a Live2D clipping mask for the iris. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_l_sclera",
+      "name": "左眼眼白（蒙版基体）",
+      "role": "eye_l_sclera",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_l_sclera.png",
+      "zIndex": 43,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.72,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 460,
+        "y": 301,
+        "w": 61,
+        "h": 47
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Paint ONLY the COMPLETE, 100% SOLID eye-white sclera fill shape for the single eye on the VIEWER'S RIGHT half of the image (clean soft-shaded white/cool-grey upper shadow sclera fill covering the entire inner eye opening behind the iris, with NO iris, NO pupil, NO eyelashes, NO skin, NO hair). This shape is used as a Live2D clipping mask for the iris. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_r_iris",
+      "name": "右眼虹膜与高光（裁剪）",
+      "role": "eye_r_iris",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_r_iris.png",
+      "zIndex": 44,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 355,
+        "y": 300,
+        "w": 45,
+        "h": 48
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_r_sclera",
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the COMPLETE colored iris, dark pupil, and luminous eye highlights of the single eye on the VIEWER'S LEFT half of the image (completing the top edge of the iris oval cleanly behind the upper eyelid so the pupil can look downward without clipping). Remove the white sclera, eyelashes, eyelid, skin, hair, and the other eye completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_l_iris",
+      "name": "左眼虹膜与高光（裁剪）",
+      "role": "eye_l_iris",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_l_iris.png",
+      "zIndex": 45,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 464,
+        "y": 300,
+        "w": 45,
+        "h": 48
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_l_sclera",
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the COMPLETE colored iris, dark pupil, and luminous eye highlights of the single eye on the VIEWER'S RIGHT half of the image (completing the top edge of the iris oval cleanly behind the upper eyelid so the pupil can look downward without clipping). Remove the white sclera, eyelashes, eyelid, skin, hair, and the other eye completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_r_highlight_sub",
+      "name": "右眼次高光（蒙版）",
+      "role": "eye_r_highlight_sub",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_r_highlight_sub.png",
+      "zIndex": 46,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 355,
+        "y": 300,
+        "w": 45,
+        "h": 48
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_r_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_highlight_sub",
+      "name": "左眼次高光（蒙版）",
+      "role": "eye_l_highlight_sub",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_l_highlight_sub.png",
+      "zIndex": 47,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 464,
+        "y": 300,
+        "w": 45,
+        "h": 48
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_l_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_highlight_main",
+      "name": "右眼果冻主高光（蒙版）",
+      "role": "eye_r_highlight_main",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_r_highlight_main.png",
+      "zIndex": 48,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 355,
+        "y": 300,
+        "w": 45,
+        "h": 48
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_r_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_highlight_main",
+      "name": "左眼果冻主高光（蒙版）",
+      "role": "eye_l_highlight_main",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_l_highlight_main.png",
+      "zIndex": 49,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 464,
+        "y": 300,
+        "w": 45,
+        "h": 48
+      },
+      "meshCols": 4,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "eye_l_sclera",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_lashes_upper",
+      "name": "右眼上睫毛与眼线",
+      "role": "eye_r_lashes_upper",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_r_lashes_upper.png",
+      "zIndex": 52,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 325,
+        "y": 286,
+        "w": 84,
+        "h": 54
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the crisp upper eyelash line, wing lashes, double-eyelid crease line, and delicate lower lash line of the single eye on the VIEWER'S LEFT half of the image (completing any lashes behind front bangs). Remove the white sclera, colored iris, skin, eyebrows, hair, and the opposite eye completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_r_lashes_lower",
+      "name": "右眼下睫毛",
+      "role": "eye_r_lashes_lower",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_r_lashes_lower.png",
+      "zIndex": 52,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.72,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 351,
+        "y": 334,
+        "w": 44,
+        "h": 15
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_l_lashes_upper",
+      "name": "左眼上睫毛与眼线",
+      "role": "eye_l_lashes_upper",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_l_lashes_upper.png",
+      "zIndex": 53,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.75,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 454,
+        "y": 288,
+        "w": 84,
+        "h": 51
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the crisp upper eyelash line, wing lashes, double-eyelid crease line, and delicate lower lash line of the single eye on the VIEWER'S RIGHT half of the image (completing any lashes behind front bangs). Remove the white sclera, colored iris, skin, eyebrows, hair, and the opposite eye completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_l_lashes_lower",
+      "name": "左眼下睫毛",
+      "role": "eye_l_lashes_lower",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_l_lashes_lower.png",
+      "zIndex": 53,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.72,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 468,
+        "y": 333,
+        "w": 46,
+        "h": 16
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "eye_r_closed",
+      "name": "右眼微笑闭眼弧线",
+      "role": "eye_r_closed",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_r_closed.png",
+      "zIndex": 56,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 325,
+        "y": 287,
+        "w": 85,
+        "h": 52
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Generate ONLY the matching closed-eye anime eyelash arc for the single eye on the VIEWER'S LEFT half of the image (a single clean graceful curved lash stroke matching the character's exact lash color, thickness, and style, positioned at the exact center of the left-side eye). Remove everything else completely. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "eye_l_closed",
+      "name": "左眼微笑闭眼弧线",
+      "role": "eye_l_closed",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/eye_l_closed.png",
+      "zIndex": 57,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.74,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.278
+      },
+      "bounds": {
+        "x": 454,
+        "y": 288,
+        "w": 84,
+        "h": 50
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Generate ONLY the matching closed-eye anime eyelash arc for the single eye on the VIEWER'S RIGHT half of the image (a single clean graceful curved lash stroke matching the character's exact lash color, thickness, and style, positioned at the exact center of the right-side eye). Remove everything else completely. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "mouth_cavity",
+      "name": "口腔内壁（蒙版基体）",
+      "role": "mouth_cavity",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/mouth_cavity.png",
+      "zIndex": 60,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.34
+      },
+      "bounds": {
+        "x": 402,
+        "y": 373,
+        "w": 60,
+        "h": 43
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Generate ONLY a clean, vivid open anime speaking \"A\" vowel mouth at the exact mouth coordinates of the input illustration: crisp dark upper/lower lip outline, deep rose-burgundy inner oral cavity, a clean bright white upper teeth strip along the top edge, and a soft warm-pink tongue at the bottom. Remove all surrounding face skin, nose, eyes, hair, and body completely. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "mouth_tongue",
+      "name": "舌头（口腔蒙版）",
+      "role": "mouth_tongue",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/mouth_tongue.png",
+      "zIndex": 61,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.34
+      },
+      "bounds": {
+        "x": 402,
+        "y": 373,
+        "w": 60,
+        "h": 43
+      },
+      "meshCols": 6,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "mouth_cavity",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_teeth",
+      "name": "上排牙齿（口腔蒙版）",
+      "role": "mouth_teeth",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/mouth_teeth.png",
+      "zIndex": 62,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.34
+      },
+      "bounds": {
+        "x": 402,
+        "y": 373,
+        "w": 60,
+        "h": 43
+      },
+      "meshCols": 6,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "clipBy": "mouth_cavity",
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_lip_open",
+      "name": "张口唇线",
+      "role": "mouth_lip_open",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/mouth_lip_open.png",
+      "zIndex": 63,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.34
+      },
+      "bounds": {
+        "x": 402,
+        "y": 373,
+        "w": 60,
+        "h": 43
+      },
+      "meshCols": 8,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset"
+    },
+    {
+      "id": "mouth_pout",
+      "name": "嘟嘴 / O·U 圆唇",
+      "role": "mouth_pout",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/mouth_pout.png",
+      "zIndex": 64,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.77,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.34
+      },
+      "bounds": {
+        "x": 415,
+        "y": 375,
+        "w": 34,
+        "h": 40
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Generate ONLY a small, cute round open \"O\" / \"U\" pouty anime mouth matching the character's exact lineart and pink inner shading, positioned at the exact mouth coordinates of the input illustration. Remove everything else completely. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "mouth_closed",
+      "name": "闭口微笑唇线",
+      "role": "mouth_closed",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/mouth_closed.png",
+      "zIndex": 65,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.34
+      },
+      "bounds": {
+        "x": 407,
+        "y": 384,
+        "w": 50,
+        "h": 20
+      },
+      "meshCols": 8,
+      "meshRows": 4,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the character's clean closed anime mouth line (and subtle lower-lip tint if present) from the input illustration. Remove all surrounding skin, chin, eyes, hair, and body completely. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "brow_r",
+      "name": "右眉毛（画左）",
+      "role": "brow_r",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/brow_r.png",
+      "zIndex": 68,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.435,
+        "y": 0.233
+      },
+      "bounds": {
+        "x": 332,
+        "y": 262,
+        "w": 74,
+        "h": 22
+      },
+      "meshCols": 8,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the single complete unbroken anime eyebrow on the VIEWER'S LEFT half of the face (solidly reconstructing any section covered by bangs). Remove all skin, eyes, hair, and the opposite eyebrow completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "brow_l",
+      "name": "左眉毛（画右）",
+      "role": "brow_l",
+      "group": "face",
+      "imageUrl": "/presets/re7-girl/parts/brow_l.png",
+      "zIndex": 69,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.76,
+      "pivot": {
+        "x": 0.565,
+        "y": 0.233
+      },
+      "bounds": {
+        "x": 457,
+        "y": 261,
+        "w": 76,
+        "h": 23
+      },
+      "meshCols": 8,
+      "meshRows": 2,
+      "physicsWeight": 0,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the single complete unbroken anime eyebrow on the VIEWER'S RIGHT half of the face (solidly reconstructing any section covered by bangs). Remove all skin, eyes, hair, and the opposite eyebrow completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "hair_side_r",
+      "name": "右侧发（画左·二段物理）",
+      "role": "hair_side_r",
+      "group": "hair",
+      "imageUrl": "/presets/re7-girl/parts/hair_side_r.png",
+      "zIndex": 72,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.8,
+      "pivot": {
+        "x": 0.39075,
+        "y": 0.145
+      },
+      "bounds": {
+        "x": 257,
+        "y": 171,
+        "w": 117,
+        "h": 300
+      },
+      "meshCols": 10,
+      "meshRows": 14,
+      "physicsWeight": 0.85,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the face-framing cheek side hair locks on the VIEWER'S LEFT side of the face (hanging past the left temple/cheek/jaw). Remove the center forehead bangs, back hair, twin-tails, face, body, and the opposite right-side locks completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "hair_side_l",
+      "name": "左侧发（画右·二段物理）",
+      "role": "hair_side_l",
+      "group": "hair",
+      "imageUrl": "/presets/re7-girl/parts/hair_side_l.png",
+      "zIndex": 73,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.8,
+      "pivot": {
+        "x": 0.60925,
+        "y": 0.145
+      },
+      "bounds": {
+        "x": 482,
+        "y": 133,
+        "w": 122,
+        "h": 338
+      },
+      "meshCols": 10,
+      "meshRows": 14,
+      "physicsWeight": 0.85,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the face-framing cheek side hair locks on the VIEWER'S RIGHT side of the face (hanging past the right temple/cheek/jaw). Remove the center forehead bangs, back hair, twin-tails, face, body, and the opposite left-side locks completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "front_hair",
+      "name": "中刘海与头顶发冠",
+      "role": "front_hair",
+      "group": "hair",
+      "imageUrl": "/presets/re7-girl/parts/front_hair.png",
+      "zIndex": 76,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.88,
+      "pivot": {
+        "x": 0.495,
+        "y": 0.105
+      },
+      "bounds": {
+        "x": 257,
+        "y": 100,
+        "w": 347,
+        "h": 272
+      },
+      "meshCols": 14,
+      "meshRows": 12,
+      "physicsWeight": 0.55,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the center front bangs and upper crown scalp hair (excluding the long cheek side-locks, back hair, twin-tails, and top ahoge cowlick if distinct). Keep every strand solid and clean. Remove face, eyes, eyebrows, mouth, body, and back hair completely. AMODAL SOLID COMPLETION: Reconstruct and solidly paint every occluded interior region hidden behind overlapping foreground layers so there are ZERO transparent cutout holes, cookie-cutter notches, or missing gaps when the character turns or animates in Live2D. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    },
+    {
+      "id": "ahoge",
+      "name": "独立呆毛（弹性物理）",
+      "role": "ahoge",
+      "group": "hair",
+      "imageUrl": "/presets/re7-girl/parts/ahoge.png",
+      "zIndex": 78,
+      "visible": true,
+      "opacity": 1,
+      "depth": 0.9,
+      "pivot": {
+        "x": 0.5,
+        "y": 0.075
+      },
+      "bounds": {
+        "x": 390,
+        "y": 37,
+        "w": 88,
+        "h": 93
+      },
+      "meshCols": 6,
+      "meshRows": 6,
+      "physicsWeight": 1,
+      "followHead": 1,
+      "fullCanvas": false,
+      "source": "preset",
+      "promptHint": "Extract ONLY the stray curved top cowlick / ahoge hair strand rising from the very top crown of the head. Remove all other hair, head, face, and body completely. STRICT PIXEL REGISTRATION: Keep every originally visible pixel of this part at its EXACT original full-canvas coordinates, scale, framing, lineart, and color palette. Never crop, never recenter, never zoom, never shift. Isolate cleanly onto a transparent background with crisp anti-aliased edges and zero halo."
+    }
+  ]
+}

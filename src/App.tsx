@@ -1,0 +1,1811 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowSquareOut,
+  Camera,
+  Copy,
+  Crosshair,
+  Cursor,
+  Desktop,
+  DownloadSimple,
+  FileCode,
+  FolderOpen,
+  GridFour,
+  Key,
+  LockSimple,
+  LockSimpleOpen,
+  Microphone,
+  Moon,
+  PictureInPicture,
+  Plus,
+  Scissors,
+  SidebarSimple,
+  SlidersHorizontal,
+  Smiley,
+  Sparkle,
+  SpinnerGap,
+  Stack,
+  Sun,
+  Swap,
+  UploadSimple,
+  VideoCamera,
+  Waveform,
+  X,
+} from '@phosphor-icons/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import type {
+  AvatarLandmarks,
+  AvatarModel,
+  ExpressionId,
+  HistoryRecordMeta,
+  MocapSettings,
+  MocapTelemetry,
+  MotionId,
+  PhysicsOutputs,
+  RigParams,
+  RigPart,
+  StageBackground,
+  TrackingMode,
+  ViewerSettings,
+} from './types/rig';
+import { DEFAULT_RIG_PARAMS, EXPRESSION_PRESETS, MOTION_PRESETS } from './engine/presets';
+import {
+  Live2DStage,
+  type Live2DStageHandle,
+  type PresenterPiPBackground,
+} from './components/Live2DStage';
+import { MocapPod } from './components/MocapPod';
+import { RightInspector } from './components/RightInspector';
+import { CreatorModal } from './components/CreatorModal';
+import { ApiSettingsModal } from './components/ApiSettingsModal';
+import { HistoryDrawer } from './components/HistoryDrawer';
+import { HairAdjustPopover, type PartTransformPatch } from './components/HairAdjustPopover';
+import { MediaPipeFaceTracker } from './mocap/faceTracker';
+import { AudioLipSyncAnalyzer } from './mocap/audioLipSync';
+import { checkApiHealth, regeneratePartApi } from './services/api';
+import {
+  deleteHistoryModel,
+  getActiveModelId,
+  listHistoryMeta,
+  loadHistoryModel,
+  saveHistoryModel,
+  setActiveModelId,
+} from './services/historyStorage';
+import { exportLayeredPsd, exportRigBundleZip, importAvatarFile } from './utils/rigArchive';
+import { postProcessDecomposedParts } from './engine/partPostProcessor';
+
+interface NanoDesktopBridge {
+  isDesktop: boolean;
+  platform?: string;
+  shortcutLabel?: string;
+  moveWindowBy: (dx: number, dy: number) => void;
+  resizeWindowBy: (factor: number) => void;
+  setClickThrough: (locked: boolean) => void;
+  closeWindow: () => void;
+  onGlobalCursor: (cb: (pt: { nx: number; ny: number }) => void) => () => void;
+  onClickThroughChanged: (cb: (locked: boolean) => void) => () => void;
+}
+
+const HIDDEN_PRESETS_KEY = 'nano_live2d_hidden_presets_v1';
+const HAIR_ADJUST_KEY = 'nano_live2d_hair_adjust_v1';
+
+type SavedHairAdjustMap = Record<string, Record<string, PartTransformPatch>>;
+
+function loadHiddenPresetIds(): string[] {
+  try {
+    const raw = localStorage.getItem(HIDDEN_PRESETS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHiddenPresetIds(ids: string[]): void {
+  try {
+    localStorage.setItem(HIDDEN_PRESETS_KEY, JSON.stringify(ids));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadHairAdjustMap(): SavedHairAdjustMap {
+  try {
+    const raw = localStorage.getItem(HAIR_ADJUST_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveHairAdjustMap(map: SavedHairAdjustMap): void {
+  try {
+    localStorage.setItem(HAIR_ADJUST_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function applySavedHairAdjustments(m: AvatarModel): AvatarModel {
+  const saved = loadHairAdjustMap()[m.id];
+  if (!saved) return m;
+  return {
+    ...m,
+    parts: m.parts.map((p) => {
+      const patch = saved[p.id];
+      if (!patch) return p;
+      return {
+        ...p,
+        offsetX: patch.offsetX ?? p.offsetX ?? 0,
+        offsetY: patch.offsetY ?? p.offsetY ?? 0,
+        scale: patch.scale ?? p.scale ?? 1,
+      };
+    }),
+  };
+}
+
+declare global {
+  interface Window {
+    nanoDesktop?: NanoDesktopBridge;
+  }
+}
+
+const BG_ORDER: Array<{ id: StageBackground; label: string }> = [
+  { id: 'studio', label: '浅灰棚' },
+  { id: 'dark', label: '暗夜棚' },
+  { id: 'transparent', label: '透明' },
+  { id: 'chroma', label: '绿幕' },
+];
+
+const SHORT_EXPR_LABELS: Record<ExpressionId, string> = {
+  normal: '默认',
+  happy: '开心',
+  tsun: '傲娇',
+  wink: '眨眼',
+  surprised: '惊喜',
+  shy_puff: '害羞',
+  sleepy: '困倦',
+  smirk: '坏笑',
+};
+
+const EMPTY_MODEL: AvatarModel = {
+  id: 'loading',
+  name: '正在加载 Re7 角色...',
+  version: '2.0.0',
+  sourceImageUrl: '',
+  width: 864,
+  height: 1152,
+  parts: [],
+  landmarks: {
+    headPivot: { x: 0.5, y: 0.45 },
+    neckPivot: { x: 0.5, y: 0.51 },
+    headCenter: { x: 0.5, y: 0.31 },
+    faceRadius: { rx: 0.16, ry: 0.17 },
+    eyeR: { x: 0.43, y: 0.31, w: 0.08, h: 0.05 },
+    eyeL: { x: 0.57, y: 0.31, w: 0.08, h: 0.05 },
+    nose: { x: 0.5, y: 0.35 },
+    mouth: { x: 0.5, y: 0.39, w: 0.05, h: 0.025 },
+    browR: { x: 0.43, y: 0.27, w: 0.07 },
+    browL: { x: 0.57, y: 0.27, w: 0.07 },
+    earR: { x: 0.35, y: 0.33 },
+    earL: { x: 0.65, y: 0.33 },
+    cheekR: { x: 0.4, y: 0.35 },
+    cheekL: { x: 0.6, y: 0.35 },
+    bustCenter: { x: 0.5, y: 0.68, w: 0.3, h: 0.2 },
+    hairRootR: { x: 0.28, y: 0.18 },
+    hairRootL: { x: 0.72, y: 0.18 },
+    bangsRoot: { x: 0.5, y: 0.14 },
+  },
+  createdWith: 'preset',
+  createdAt: Date.now(),
+};
+
+export default function App() {
+  const prefersReduced = useReducedMotion();
+  const [builtInPresets, setBuiltInPresets] = useState<AvatarModel[]>([]);
+  const [hiddenPresetIds, setHiddenPresetIds] = useState<string[]>(() => loadHiddenPresetIds());
+  const [model, setModel] = useState<AvatarModel>(EMPTY_MODEL);
+  const [modelLoading, setModelLoading] = useState(true);
+  const [noModelAvailable, setNoModelAvailable] = useState(false);
+
+  const [params, setParams] = useState<RigParams>({ ...DEFAULT_RIG_PARAMS });
+  const [activeExpression, setActiveExpression] = useState<ExpressionId>('normal');
+  const [activeMotion, setActiveMotion] = useState<{ id: MotionId; startedAt: number } | null>(null);
+  const [highlightedPartId, setHighlightedPartId] = useState<string | null>(null);
+  const [fps, setFps] = useState(60);
+  const [zoom, setZoom] = useState(1.0);
+
+  // Studio spatial controls
+  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const isOverlayRoute = searchParams?.get('overlay') === '1';
+  const isDesktopRoute = searchParams?.get('desktop') === '1' || Boolean(typeof window !== 'undefined' && window.nanoDesktop?.isDesktop);
+  const overlayBgParam = searchParams?.get('bg') || null;
+
+  const [hairAdjustOpen, setHairAdjustOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [mocapPodOpen, setMocapPodOpen] = useState(false);
+  const [ioMenuOpen, setIoMenuOpen] = useState(false);
+  const [pipMenuOpen, setPipMenuOpen] = useState(false);
+  const [pipActive, setPipActive] = useState(false);
+  const [pipBg, setPipBg] = useState<PresenterPiPBackground>('dark');
+  const [desktopRunning, setDesktopRunning] = useState(false);
+  const [desktopClickThrough, setDesktopClickThrough] = useState(false);
+  const [remoteSyncActive, setRemoteSyncActive] = useState(false);
+  const [overlayClientCount, setOverlayClientCount] = useState(0);
+
+  const [settings, setSettings] = useState<ViewerSettings>({
+    trackingMode: 'cursor',
+    autoBlink: true,
+    autoBreath: true,
+    physicsEnabled: true,
+    bangsShadow: true,
+    eyeThroughBangs: true,
+    showMesh: false,
+    editLandmarks: false,
+    background: overlayBgParam === 'chroma' ? 'chroma' : overlayBgParam === 'transparent' ? 'transparent' : 'studio',
+    darkUi: false,
+  });
+
+  const [mocapSettings, setMocapSettings] = useState<MocapSettings>({
+    mirror: true,
+    privacyMode: false,
+    showLandmarks: true,
+    audioLipSync: false,
+    smoothing: 0.35,
+    headGain: 1.15,
+    expressionGain: 1.15,
+  });
+
+  const [telemetry, setTelemetry] = useState<MocapTelemetry>({
+    active: false,
+    loading: false,
+    fps: 0,
+    faceDetected: false,
+    confidence: 0,
+    headYaw: 0,
+    headPitch: 0,
+    headRoll: 0,
+    jawOpen: 0,
+    eyeBlinkL: 0,
+    eyeBlinkR: 0,
+    audioLevel: 0,
+  });
+
+  const [creatorOpen, setCreatorOpen] = useState(false);
+  const [apiModalOpen, setApiModalOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyRecords, setHistoryRecords] = useState<HistoryRecordMeta[]>([]);
+  const [hasServerKey, setHasServerKey] = useState(false);
+  const [hasApiKey, setHasApiKey] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const stageRef = useRef<Live2DStageHandle>(null);
+  const liveFrameRef = useRef<((p: RigParams, phys: PhysicsOutputs) => void) | null>(null);
+  const remoteParamsRef = useRef<RigParams | null>(null);
+  const remoteWatchdogRef = useRef<number | null>(null);
+  const overlayClientCountRef = useRef<number>(0);
+  const desktopRunningRef = useRef<boolean>(false);
+  const lastSyncPushAtRef = useRef<number>(0);
+  const syncPushInFlightRef = useRef<boolean>(false);
+  const builtInPresetsRef = useRef<AvatarModel[]>([]);
+  builtInPresetsRef.current = builtInPresets;
+  desktopRunningRef.current = desktopRunning;
+  overlayClientCountRef.current = overlayClientCount;
+  const globalCursorRef = useRef<{ nx: number; ny: number } | null>(null);
+  const syncChannelRef = useRef<BroadcastChannel | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const overlayCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const faceTrackerRef = useRef(new MediaPipeFaceTracker());
+  const audioAnalyzerRef = useRef(new AudioLipSyncAnalyzer());
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 3200);
+  }, []);
+
+  const refreshHealth = useCallback(async () => {
+    try {
+      const h = await checkApiHealth();
+      setHasServerKey(h.hasServerKey);
+      setHasApiKey(h.hasKey);
+    } catch {
+      // offline mode still works for preset + mocap
+    }
+  }, []);
+
+  const refreshHistory = useCallback(async () => {
+    const list = await listHistoryMeta();
+    setHistoryRecords(list);
+  }, []);
+
+  // Subscribe to Electron transparent desktop global cursor & click-through shortcut state
+  useEffect(() => {
+    const bridge = window.nanoDesktop;
+    if (!bridge?.isDesktop) return;
+    const offCursor = bridge.onGlobalCursor((pt) => {
+      globalCursorRef.current = pt;
+    });
+    const hotkey = bridge.shortcutLabel || '⌘⇧L';
+    const offLock = bridge.onClickThroughChanged((locked) => {
+      setDesktopClickThrough(locked);
+      showToast(locked ? `已开启鼠标穿透（按 ${hotkey} 解锁拖动）` : '已解锁拖动与缩放');
+    });
+    return () => {
+      offCursor();
+      offLock();
+    };
+  }, [showToast]);
+
+  // Poll local Electron desktop companion running state when opening 主播浮窗 menu
+  useEffect(() => {
+    if (!pipMenuOpen || isOverlayRoute) return;
+    fetch('/api/desktop/status')
+      .then((r) => r.json())
+      .then((d) => setDesktopRunning(Boolean(d?.running)))
+      .catch(() => {});
+  }, [pipMenuOpen, isOverlayRoute]);
+
+  // Make document transparent in ?overlay=1 mode & enable SINGLE-CAM cross-process live sync
+  // (BroadcastChannel for same-browser tabs + Server-Sent Events /api/sync/stream for Windows/macOS Electron Desktop Pet & OBS!)
+  useEffect(() => {
+    if (isOverlayRoute) {
+      document.documentElement.style.background = 'transparent';
+      document.body.style.background = 'transparent';
+    }
+
+    const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('nano_live2d_studio_sync') : null;
+    syncChannelRef.current = ch;
+
+    const applyIncomingMessage = (msg: any) => {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'params' && msg.params) {
+        // Only follow studio stream when desktop pet isn't running its own standalone local webcam/mic
+        if (!faceTrackerRef.current.isRunning() && !audioAnalyzerRef.current.isRunning()) {
+          remoteParamsRef.current = msg.params;
+          setRemoteSyncActive(true);
+          if (remoteWatchdogRef.current !== null) {
+            window.clearTimeout(remoteWatchdogRef.current);
+          }
+          remoteWatchdogRef.current = window.setTimeout(() => {
+            remoteParamsRef.current = null;
+            setRemoteSyncActive(false);
+          }, 700);
+        }
+      } else if ((msg.type === 'model' || msg.type === 'model_id') && (typeof msg.modelId === 'string' || typeof msg.id === 'string')) {
+        const targetId = msg.modelId || msg.id;
+        if (msg.customModel && msg.customModel.parts) {
+          setModel(applySavedHairAdjustments(msg.customModel));
+          setNoModelAvailable(false);
+          return;
+        }
+        const matched = builtInPresetsRef.current.find((p) => p.id === targetId);
+        if (matched) {
+          setModel(applySavedHairAdjustments(matched));
+          setNoModelAvailable(false);
+        } else {
+          void loadHistoryModel(targetId).then((loaded) => {
+            if (loaded) {
+              setModel(applySavedHairAdjustments(loaded));
+              setNoModelAvailable(false);
+            }
+          });
+        }
+      } else if (msg.type === 'hair_adjust' && msg.patches && typeof msg.patches === 'object') {
+        const patches = msg.patches as Record<string, PartTransformPatch>;
+        setModel((curr) => {
+          if (msg.modelId && curr.id !== msg.modelId) return curr;
+          return {
+            ...curr,
+            parts: curr.parts.map((p) => {
+              const pt = patches[p.id];
+              return {
+                ...p,
+                offsetX: pt?.offsetX ?? 0,
+                offsetY: pt?.offsetY ?? 0,
+                scale: pt?.scale ?? 1,
+              };
+            }),
+          };
+        });
+      }
+    };
+
+    if (isOverlayRoute && ch) {
+      ch.onmessage = (ev) => applyIncomingMessage(ev.data);
+    }
+
+    // Cross-process SSE live sync (connects Chrome/Safari/Edge Studio <-> Electron Desktop Pet & OBS!)
+    let es: EventSource | null = null;
+    if (typeof EventSource !== 'undefined') {
+      try {
+        es = new EventSource(`/api/sync/stream?role=${isOverlayRoute ? 'overlay' : 'master'}`);
+        es.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (!isOverlayRoute && msg?.type === 'overlay_count') {
+              setOverlayClientCount(Number(msg.count) || 0);
+            } else if (isOverlayRoute) {
+              applyIncomingMessage(msg);
+            }
+          } catch {
+            // ignore non-JSON keepalive
+          }
+        };
+      } catch {
+        // offline standalone packaged desktop mode (no /api/sync/stream) -> falls back seamlessly!
+      }
+    }
+
+    return () => {
+      if (remoteWatchdogRef.current !== null) {
+        window.clearTimeout(remoteWatchdogRef.current);
+        remoteWatchdogRef.current = null;
+      }
+      ch?.close();
+      syncChannelRef.current = null;
+      es?.close();
+    };
+  }, [isOverlayRoute]);
+
+  const pushSyncToServer = useCallback((payload: Record<string, unknown>) => {
+    fetch('/api/sync/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  }, []);
+
+  // Broadcast active model & hair adjustments to same-browser tabs AND cross-process Desktop Pet / OBS!
+  useEffect(() => {
+    if (isOverlayRoute || model.id === 'loading' || noModelAvailable) return;
+    const isBuiltIn = builtInPresets.some((p) => p.id === model.id);
+    syncChannelRef.current?.postMessage({ type: 'model', modelId: model.id, customModel: isBuiltIn ? null : model });
+    pushSyncToServer({ type: 'model', modelId: model.id, customModel: isBuiltIn ? null : model });
+
+    const hairPatches: Record<string, PartTransformPatch> = {};
+    for (const p of model.parts) {
+      if ((p.offsetX ?? 0) !== 0 || (p.offsetY ?? 0) !== 0 || (p.scale ?? 1) !== 1) {
+        hairPatches[p.id] = { offsetX: p.offsetX ?? 0, offsetY: p.offsetY ?? 0, scale: p.scale ?? 1 };
+      }
+    }
+    if (Object.keys(hairPatches).length > 0) {
+      pushSyncToServer({ type: 'hair_adjust', modelId: model.id, patches: hairPatches });
+    }
+  }, [isOverlayRoute, model.id, noModelAvailable, overlayClientCount, builtInPresets, pushSyncToServer]);
+
+  // Load built-in presets + restore active model (respecting user-hidden default presets)
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const urls = ['/presets/re7-pro/rig.json', '/presets/re7-girl/rig.json'];
+        const loadedList: AvatarModel[] = [];
+        for (const url of urls) {
+          try {
+            const res = await fetch(url);
+            if (res.ok) loadedList.push(await res.json());
+          } catch {
+            // ignore optional preset error
+          }
+        }
+        if (cancelled) return;
+        setBuiltInPresets(loadedList);
+
+        const hiddenIds = new Set(loadHiddenPresetIds());
+        const visibleBuiltIns = loadedList.filter((p) => !hiddenIds.has(p.id));
+        const savedId = getActiveModelId();
+
+        if (savedId) {
+          const matchedBuiltIn = visibleBuiltIns.find((p) => p.id === savedId);
+          if (matchedBuiltIn) {
+            setModel(applySavedHairAdjustments(matchedBuiltIn));
+            setNoModelAvailable(false);
+            setModelLoading(false);
+            return;
+          }
+          const custom = await loadHistoryModel(savedId);
+          if (!cancelled && custom) {
+            setModel(applySavedHairAdjustments(custom));
+            setNoModelAvailable(false);
+            setModelLoading(false);
+            return;
+          }
+        }
+
+        if (visibleBuiltIns[0]) {
+          setModel(applySavedHairAdjustments(visibleBuiltIns[0]));
+          setNoModelAvailable(false);
+        } else {
+          const records = await listHistoryMeta();
+          if (!cancelled && records[0]) {
+            const custom = await loadHistoryModel(records[0].id);
+            if (custom) {
+              setModel(applySavedHairAdjustments(custom));
+              setNoModelAvailable(false);
+              setModelLoading(false);
+              return;
+            }
+          }
+          if (!cancelled) {
+            if (isOverlayRoute && loadedList[0]) {
+              setModel(applySavedHairAdjustments(loadedList[0]));
+            } else {
+              setNoModelAvailable(true);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load preset rig.json:', err);
+      } finally {
+        if (!cancelled) setModelLoading(false);
+      }
+    })();
+
+    refreshHealth();
+    refreshHistory();
+
+    return () => {
+      cancelled = true;
+      faceTrackerRef.current.stop();
+      audioAnalyzerRef.current.stop();
+    };
+  }, [refreshHealth, refreshHistory, isOverlayRoute]);
+
+  const handleToggleWebcam = useCallback(async () => {
+    const tracker = faceTrackerRef.current;
+    if (tracker.isRunning()) {
+      tracker.stop();
+      setTelemetry((t) => ({ ...t, active: false, loading: false, faceDetected: false, error: undefined }));
+      setSettings((s) => (s.trackingMode === 'webcam' ? { ...s, trackingMode: 'cursor' } : s));
+      showToast('已关闭摄像头面捕');
+      return;
+    }
+
+    if (!videoRef.current) return;
+    setMocapPodOpen(true);
+    setTelemetry((t) => ({ ...t, loading: true, error: undefined }));
+    try {
+      await tracker.start(videoRef.current);
+      setSettings((s) => ({ ...s, trackingMode: 'webcam' }));
+      setTelemetry((t) => ({ ...t, active: true, loading: false, error: undefined }));
+      showToast('本地 MediaPipe 52-ARKit 面捕已开启');
+    } catch (err: any) {
+      setTelemetry((t) => ({
+        ...t,
+        active: false,
+        loading: false,
+        error: err?.message || '摄像头开启失败，请检查浏览器权限',
+      }));
+    }
+  }, [showToast]);
+
+  const handleToggleAudio = useCallback(async () => {
+    const audio = audioAnalyzerRef.current;
+    if (audio.isRunning()) {
+      audio.stop();
+      setMocapSettings((m) => ({ ...m, audioLipSync: false }));
+      showToast('已关闭麦克风音捕');
+      return;
+    }
+    try {
+      await audio.start();
+      setMocapSettings((m) => ({ ...m, audioLipSync: true }));
+      showToast('麦克风实时音捕已开启');
+    } catch (err: any) {
+      showToast(err?.message || '无法开启麦克风');
+    }
+  }, [showToast]);
+
+  const handleModeChange = useCallback(
+    (nextMode: TrackingMode) => {
+      setSettings((s) => ({ ...s, trackingMode: nextMode }));
+      if (nextMode === 'webcam') {
+        setMocapPodOpen(true);
+        if (!faceTrackerRef.current.isRunning()) {
+          void handleToggleWebcam();
+        }
+      }
+    },
+    [handleToggleWebcam]
+  );
+
+  const handleParamChange = useCallback(<K extends keyof RigParams>(key: K, value: RigParams[K]) => {
+    setParams((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const handleSelectExpression = useCallback((id: ExpressionId) => {
+    setActiveExpression(id);
+    const preset = EXPRESSION_PRESETS.find((e) => e.id === id);
+    if (!preset) return;
+    setParams((prev) => ({
+      ...prev,
+      angleX: 0,
+      angleY: 0,
+      angleZ: 0,
+      eyeBallX: 0,
+      eyeBallY: 0,
+      ...preset.overrides,
+    }));
+  }, []);
+
+  const handleResetParams = useCallback(() => {
+    setActiveExpression('normal');
+    setActiveMotion(null);
+    setParams({ ...DEFAULT_RIG_PARAMS });
+    showToast('全部参数已归零');
+  }, [showToast]);
+
+  const visibleBuiltInPresets = builtInPresets.filter((p) => !hiddenPresetIds.includes(p.id));
+  const hiddenBuiltInCount = builtInPresets.length - visibleBuiltInPresets.length;
+  const hairParts = model.parts.filter((p) => p.group === 'hair');
+  const hasHairAdjustments = hairParts.some(
+    (p) => Math.abs(p.offsetX ?? 0) > 0.01 || Math.abs(p.offsetY ?? 0) > 0.01 || Math.abs((p.scale ?? 1) - 1) > 0.002
+  );
+
+  const handleSwitchBuiltIn = useCallback(
+    (preset: AvatarModel) => {
+      setModel(applySavedHairAdjustments(preset));
+      setNoModelAvailable(false);
+      setActiveModelId(preset.id);
+      setParams({ ...DEFAULT_RIG_PARAMS });
+      setActiveExpression('normal');
+      showToast(`已切换至 ${preset.name}`);
+    },
+    [showToast]
+  );
+
+  const handleHideBuiltIn = useCallback(
+    async (presetId: string) => {
+      const nextHidden = Array.from(new Set([...hiddenPresetIds, presetId]));
+      setHiddenPresetIds(nextHidden);
+      saveHiddenPresetIds(nextHidden);
+
+      if (model.id === presetId) {
+        const remainingBuiltIns = builtInPresets.filter((p) => !nextHidden.includes(p.id));
+        if (remainingBuiltIns[0]) {
+          setModel(applySavedHairAdjustments(remainingBuiltIns[0]));
+          setActiveModelId(remainingBuiltIns[0].id);
+          setNoModelAvailable(false);
+        } else if (historyRecords[0]) {
+          const custom = await loadHistoryModel(historyRecords[0].id);
+          if (custom) {
+            setModel(applySavedHairAdjustments(custom));
+            setActiveModelId(custom.id);
+            setNoModelAvailable(false);
+          } else {
+            setModel(EMPTY_MODEL);
+            setNoModelAvailable(true);
+          }
+        } else {
+          setModel(EMPTY_MODEL);
+          setNoModelAvailable(true);
+        }
+      }
+      showToast('已移除该默认示例角色（可在角色库随时恢复）');
+    },
+    [hiddenPresetIds, model.id, builtInPresets, historyRecords, showToast]
+  );
+
+  const handleRestoreBuiltIns = useCallback(() => {
+    setHiddenPresetIds([]);
+    saveHiddenPresetIds([]);
+    if (noModelAvailable && builtInPresets[0]) {
+      setModel(applySavedHairAdjustments(builtInPresets[0]));
+      setActiveModelId(builtInPresets[0].id);
+      setNoModelAvailable(false);
+    }
+    showToast('已恢复全部默认示例角色');
+  }, [noModelAvailable, builtInPresets, showToast]);
+
+  const handlePatchHairPart = useCallback(
+    (partId: string, patch: PartTransformPatch) => {
+      setModel((curr) => {
+        const nextParts = curr.parts.map((p) =>
+          p.id === partId
+            ? {
+                ...p,
+                offsetX: patch.offsetX ?? p.offsetX ?? 0,
+                offsetY: patch.offsetY ?? p.offsetY ?? 0,
+                scale: patch.scale ?? p.scale ?? 1,
+              }
+            : p
+        );
+        const allMap = loadHairAdjustMap();
+        const modelMap: Record<string, PartTransformPatch> = {};
+        for (const p of nextParts) {
+          if (p.group === 'hair' && ((p.offsetX ?? 0) !== 0 || (p.offsetY ?? 0) !== 0 || (p.scale ?? 1) !== 1)) {
+            modelMap[p.id] = { offsetX: p.offsetX ?? 0, offsetY: p.offsetY ?? 0, scale: p.scale ?? 1 };
+          }
+        }
+        allMap[curr.id] = modelMap;
+        saveHairAdjustMap(allMap);
+        syncChannelRef.current?.postMessage({ type: 'hair_adjust', modelId: curr.id, patches: modelMap });
+        pushSyncToServer({ type: 'hair_adjust', modelId: curr.id, patches: modelMap });
+        return { ...curr, parts: nextParts };
+      });
+    },
+    [pushSyncToServer]
+  );
+
+  const handleResetHairPart = useCallback(
+    (partId: string) => {
+      handlePatchHairPart(partId, { offsetX: 0, offsetY: 0, scale: 1 });
+    },
+    [handlePatchHairPart]
+  );
+
+  const handleResetAllHair = useCallback(() => {
+    setModel((curr) => {
+      const nextParts = curr.parts.map((p) =>
+        p.group === 'hair' ? { ...p, offsetX: 0, offsetY: 0, scale: 1 } : p
+      );
+      const allMap = loadHairAdjustMap();
+      delete allMap[curr.id];
+      saveHairAdjustMap(allMap);
+      syncChannelRef.current?.postMessage({ type: 'hair_adjust', modelId: curr.id, patches: {} });
+      pushSyncToServer({ type: 'hair_adjust', modelId: curr.id, patches: {} });
+      return { ...curr, parts: nextParts };
+    });
+    showToast('全部头发微调已归零');
+  }, [pushSyncToServer, showToast]);
+
+  const handleModelReady = useCallback(
+    async (next: AvatarModel) => {
+      setModel(applySavedHairAdjustments(next));
+      setNoModelAvailable(false);
+      setActiveModelId(next.id);
+      setParams({ ...DEFAULT_RIG_PARAMS });
+      setActiveExpression('normal');
+      try {
+        await saveHistoryModel(next, 'created');
+        await refreshHistory();
+      } catch {
+        // ignore quota errors
+      }
+      showToast(`已载入「${next.name}」（${next.parts.length} 层）`);
+    },
+    [refreshHistory, showToast]
+  );
+
+  const handleImportFile = useCallback(
+    async (file: File) => {
+      try {
+        const imported = await importAvatarFile(file);
+        await saveHistoryModel(imported, 'imported');
+        await refreshHistory();
+        setModel(applySavedHairAdjustments(imported));
+        setNoModelAvailable(false);
+        setActiveModelId(imported.id);
+        showToast(`已导入「${imported.name}」（${imported.parts.length} 层）`);
+      } catch (err: any) {
+        showToast(err?.message || '导入失败');
+        throw err;
+      }
+    },
+    [refreshHistory, showToast]
+  );
+
+  const handleRegeneratePart = useCallback(
+    async (part: RigPart) => {
+      try {
+        showToast(`正在调用 Nano Banana 3 重绘「${part.name}」...`);
+        const res = await regeneratePartApi({
+          sourceImageUrl: model.sourceImageUrl,
+          role: part.role,
+          landmarks: model.landmarks,
+          width: model.width,
+          height: model.height,
+        });
+        const processed = await postProcessDecomposedParts(
+          model.sourceImageUrl,
+          [res.part],
+          model.landmarks,
+          model.width,
+          model.height
+        );
+        const updatedMain = processed.find((p) => p.role === part.role) || processed[0];
+        if (!updatedMain) throw new Error('重绘结果为空');
+        setModel((m) => ({
+          ...m,
+          parts: m.parts.map((p) =>
+            p.id === part.id
+              ? { ...p, imageUrl: updatedMain.imageUrl, bounds: updatedMain.bounds, fullCanvas: false }
+              : p
+          ),
+        }));
+        showToast(`「${part.name}」已完成重绘与像素对齐`);
+      } catch (err: any) {
+        showToast(err?.message || '重绘失败');
+      }
+    },
+    [model, showToast]
+  );
+
+  const handleExportZip = async () => {
+    if (isExporting) return;
+    setIoMenuOpen(false);
+    setIsExporting(true);
+    try {
+      await exportRigBundleZip(model);
+      showToast('已导出实时运行包 (.zip)');
+    } catch {
+      showToast('ZIP 导出失败');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportPsd = async () => {
+    if (isExporting) return;
+    setIoMenuOpen(false);
+    setIsExporting(true);
+    try {
+      await exportLayeredPsd(model);
+      showToast('已导出标准分层 PSD（支持 PS / Live2D Cubism）');
+    } catch (err: any) {
+      showToast(err?.message || 'PSD 导出失败');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleSnapshot = () => {
+    const dataUrl = stageRef.current?.captureSnapshot();
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `${model.name}_snapshot.png`;
+    a.click();
+    showToast('透明 PNG 快照已保存');
+  };
+
+  const cycleBackground = () => {
+    const idx = BG_ORDER.findIndex((b) => b.id === settings.background);
+    const next = BG_ORDER[(idx + 1) % BG_ORDER.length];
+    setSettings((s) => ({ ...s, background: next.id, darkUi: next.id === 'dark' }));
+  };
+
+  const handleToggleTransparentDesktop = async () => {
+    try {
+      if (desktopRunning) {
+        await fetch('/api/desktop/close', { method: 'POST' });
+        setDesktopRunning(false);
+        showToast('已关闭桌面透明人物');
+        return;
+      }
+      const res = await fetch('/api/desktop/launch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ origin: window.location.origin }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || '启动失败');
+      }
+      setDesktopRunning(true);
+      setPipMenuOpen(false);
+      showToast(json.message || '已启动无边框真透明桌面人物');
+    } catch (err: any) {
+      showToast(err?.message || '启动桌面透明人物失败，请在终端运行 npm run desktop');
+    }
+  };
+
+  const handleTogglePresenterPiP = async () => {
+    if (pipActive) {
+      await stageRef.current?.stopPresenterPiP();
+      setPipActive(false);
+      showToast('已关闭桌面主播浮窗');
+      return;
+    }
+    try {
+      await stageRef.current?.startPresenterPiP(pipBg);
+      setPipActive(true);
+      setPipMenuOpen(false);
+      showToast('桌面置顶主播浮窗已开启（切去其他软件录屏也会持续动）');
+    } catch (err: any) {
+      showToast(err?.message || '开启桌面浮窗失败，请检查浏览器画中画支持');
+    }
+  };
+
+  const handleCopyOverlayUrl = async (bg: 'transparent' | 'chroma') => {
+    const url = `${window.location.origin}/?overlay=1&bg=${bg}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(bg === 'transparent' ? '已复制 OBS 原生透明源链接' : '已复制绿幕源链接');
+    } catch {
+      showToast(url);
+    }
+    setPipMenuOpen(false);
+  };
+
+  const darkUi = settings.darkUi;
+  const panelCls = darkUi ? 'studio-panel-dark text-zinc-100' : 'studio-panel-light text-zinc-900';
+  const subtleBtn = darkUi
+    ? 'text-zinc-300 hover:bg-white/10 hover:text-white'
+    : 'text-zinc-600 hover:bg-zinc-900/6 hover:text-zinc-900';
+  const currentBgLabel = BG_ORDER.find((b) => b.id === settings.background)?.label || '浅灰棚';
+
+  // ZERO-UI PURE TRANSPARENT / CHROMA OVERLAY & CROSS-PLATFORM BORDERLESS DESKTOP AVATAR MODE
+  if (isOverlayRoute) {
+    const hotkeyLabel = window.nanoDesktop?.shortcutLabel || '⌘⇧L';
+    const quickCycleExpr = () => {
+      const order: ExpressionId[] = ['normal', 'happy', 'wink', 'tsun', 'surprised'];
+      const next = order[(order.indexOf(activeExpression) + 1) % order.length];
+      handleSelectExpression(next);
+    };
+    const quickSwapAvatar = () => {
+      const pool = visibleBuiltInPresets.length > 0 ? visibleBuiltInPresets : builtInPresets;
+      if (pool.length < 2) return;
+      const idx = pool.findIndex((p) => p.id === model.id);
+      const next = pool[(idx + 1) % pool.length];
+      if (next) handleSwitchBuiltIn(next);
+    };
+
+    return (
+      <div className="group relative w-full min-h-[100dvh] h-[100dvh] overflow-hidden bg-transparent">
+        {/* Hidden video element enables standalone 52-ARKit webcam face tracking when main Studio isn't open */}
+        <video ref={videoRef} playsInline muted className="hidden" />
+
+        <Live2DStage
+          ref={stageRef}
+          model={model}
+          manualParams={params}
+          settings={settings}
+          mocapSettings={mocapSettings}
+          faceTrackerRef={faceTrackerRef}
+          audioAnalyzerRef={audioAnalyzerRef}
+          overlayCanvasRef={overlayCanvasRef}
+          activeMotion={activeMotion}
+          highlightedPartId={null}
+          overlayMode
+          desktopMode={isDesktopRoute}
+          remoteParamsRef={remoteParamsRef}
+          globalCursorRef={isDesktopRoute ? globalCursorRef : undefined}
+          onDesktopMoveWindow={(dx, dy) => window.nanoDesktop?.moveWindowBy(dx, dy)}
+          onDesktopResizeWindow={(factor) => window.nanoDesktop?.resizeWindowBy(factor)}
+          onFpsUpdate={setFps}
+          onZoomChange={setZoom}
+          onTelemetrySample={setTelemetry}
+          onLandmarksChange={() => {}}
+          onMotionComplete={() => setActiveMotion(null)}
+        />
+
+        {/* Hover-only ultra-minimal micro-control pill (100% invisible when mouse leaves -> clean recording!) */}
+        {isDesktopRoute && !desktopClickThrough && (
+          <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-auto">
+            <div className="rounded-full bg-zinc-950/78 border border-white/15 backdrop-blur-md px-2 py-1 flex items-center gap-1 text-zinc-100 shadow-lg">
+              {remoteSyncActive && (
+                <span
+                  title="正同步主网页控制台的实时面捕 / 表情 / 音频口型（单摄像头双端同步）"
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 whitespace-nowrap"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  主站联动
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleToggleAudio()}
+                title="开启/关闭本地麦克风说话口型（主站已开音捕时会自动同步）"
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
+                  mocapSettings.audioLipSync ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
+                }`}
+              >
+                <Microphone className="w-3 h-3" weight={mocapSettings.audioLipSync ? 'fill' : 'regular'} />
+                说话
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleToggleWebcam()}
+                title="独立开启摄像头面捕（主站已开面捕时无需重复开启）"
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
+                  telemetry.active ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
+                }`}
+              >
+                <VideoCamera className="w-3 h-3" weight={telemetry.active ? 'fill' : 'regular'} />
+                面捕
+              </button>
+              <button
+                type="button"
+                onClick={quickCycleExpr}
+                title="快速切换表情"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-medium hover:bg-white/15 cursor-pointer whitespace-nowrap"
+              >
+                <Smiley className="w-3 h-3 text-orange-400" />
+                {SHORT_EXPR_LABELS[activeExpression]}
+              </button>
+              <button
+                type="button"
+                onClick={quickSwapAvatar}
+                title="切换内置角色"
+                className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+              >
+                <Swap className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => window.nanoDesktop?.setClickThrough(true)}
+                title={`锁定鼠标穿透（录屏防误触，按 ${hotkeyLabel} 解锁）`}
+                className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+              >
+                {desktopClickThrough ? <LockSimple className="w-3 h-3 text-orange-400" /> : <LockSimpleOpen className="w-3 h-3" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => window.nanoDesktop?.closeWindow()}
+                title="关闭桌面人物"
+                className="p-1.5 rounded-full hover:bg-white/20 text-zinc-300 hover:text-white cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {toast && (
+          <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 rounded-full bg-zinc-950/85 border border-white/15 px-3 py-1 text-[11px] font-medium text-white shadow-lg whitespace-nowrap pointer-events-none">
+            {toast}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative w-full min-h-[100dvh] h-[100dvh] overflow-hidden">
+      {/* FULL-BLEED GALLERY WEBGL2 STAGE (80%+ unobstructed viewport) */}
+      <Live2DStage
+        ref={stageRef}
+        model={model}
+        manualParams={params}
+        settings={settings}
+        mocapSettings={mocapSettings}
+        faceTrackerRef={faceTrackerRef}
+        audioAnalyzerRef={audioAnalyzerRef}
+        overlayCanvasRef={overlayCanvasRef}
+        activeMotion={activeMotion}
+        highlightedPartId={highlightedPartId}
+        onFpsUpdate={setFps}
+        onZoomChange={setZoom}
+        onEffectiveParamsSample={(liveP) => {
+          syncChannelRef.current?.postMessage({ type: 'params', params: liveP });
+          // Cross-process single-camera mocap/lip-sync relay -> Windows/macOS Desktop Pet & OBS (~45Hz)
+          if ((overlayClientCountRef.current > 0 || desktopRunningRef.current) && !syncPushInFlightRef.current) {
+            const now = performance.now();
+            if (now - lastSyncPushAtRef.current >= 22) {
+              lastSyncPushAtRef.current = now;
+              syncPushInFlightRef.current = true;
+              fetch('/api/sync/push', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'params', params: liveP }),
+              })
+                .catch(() => {})
+                .finally(() => {
+                  syncPushInFlightRef.current = false;
+                });
+            }
+          }
+        }}
+        onLiveFrameRef={liveFrameRef}
+        onPiPStateChange={setPipActive}
+        onTelemetrySample={setTelemetry}
+        onLandmarksChange={(nextLm: AvatarLandmarks) => setModel((m) => ({ ...m, landmarks: nextLm }))}
+        onMotionComplete={() => setActiveMotion(null)}
+      />
+
+      {modelLoading && (
+        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-zinc-100/90 dark:bg-zinc-950/90 backdrop-blur-sm">
+          <SpinnerGap className="w-7 h-7 animate-spin text-orange-600 mb-2" />
+          <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">正在载入高精分层模型...</span>
+        </div>
+      )}
+
+      {!modelLoading && noModelAvailable && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center pointer-events-none px-4">
+          <div className={`pointer-events-auto max-w-sm w-full rounded-2xl border p-6 text-center space-y-3 shadow-xl ${panelCls}`}>
+            <div className="w-11 h-11 mx-auto rounded-xl bg-orange-600/15 text-orange-600 flex items-center justify-center">
+              <Sparkle className="w-6 h-6" weight="fill" />
+            </div>
+            <div className="text-sm font-bold">当前舞台为空</div>
+            <p className={`text-xs leading-relaxed ${darkUi ? 'text-zinc-400' : 'text-zinc-500'}`}>
+              你已移除默认示例角色。现在可以上传立绘用 Nano Banana 3 一键拆件、导入已有的 PSD / ZIP 模型，或随时恢复默认示例。
+            </p>
+            <div className="flex items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCreatorOpen(true)}
+                className="rounded-lg bg-orange-600 hover:bg-orange-700 text-white px-3.5 py-2 text-xs font-semibold cursor-pointer"
+              >
+                新建 / 导入角色
+              </button>
+              {hiddenBuiltInCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleRestoreBuiltIns}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                    darkUi ? 'border-white/15 hover:bg-white/10' : 'border-zinc-900/15 hover:bg-zinc-900/5'
+                  }`}
+                >
+                  恢复默认示例
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TOP-LEFT FLOATING BRAND & CHARACTER SWITCHER (Zero full-width navbar!) */}
+      <div
+        className={`fixed top-4 left-4 z-30 h-11 px-2 rounded-2xl border flex items-center gap-1.5 ${panelCls}`}
+      >
+        <div className="flex items-center gap-2 pl-1 pr-2">
+          <div className="w-7 h-7 rounded-lg bg-orange-600 text-white flex items-center justify-center font-mono-num text-[11px] font-bold tracking-tight shrink-0">
+            07
+          </div>
+          <span className="text-[13px] font-bold tracking-tight whitespace-nowrap">NanoLive2D</span>
+        </div>
+
+        <div className={`w-px h-5 ${darkUi ? 'bg-white/10' : 'bg-zinc-900/10'}`} />
+
+        {/* Instant Character Switcher Pills */}
+        <div className="flex items-center gap-1">
+          {visibleBuiltInPresets.map((preset) => {
+            const active = model.id === preset.id;
+            const shortName = preset.id.includes('pro') ? '厚涂版' : '赛璐璐';
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleSwitchBuiltIn(preset)}
+                className={`rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-orange-600 text-white shadow-xs'
+                    : subtleBtn
+                }`}
+              >
+                {shortName}
+              </button>
+            );
+          })}
+          {!noModelAvailable && !visibleBuiltInPresets.some((p) => p.id === model.id) && model.id !== 'loading' && (
+            <span className="rounded-lg bg-orange-600 text-white px-2.5 py-1 text-[11.5px] font-semibold max-w-[120px] truncate">
+              {model.name}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            title="打开角色库（支持删除/隐藏默认示例与管理自定义角色）"
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">角色库</span>
+          </button>
+        </div>
+
+        <div className={`w-px h-5 ${darkUi ? 'bg-white/10' : 'bg-zinc-900/10'}`} />
+
+        <button
+          type="button"
+          onClick={() => setCreatorOpen(true)}
+          className="inline-flex items-center gap-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white px-2.5 py-1.5 text-[11.5px] font-semibold transition active:scale-[0.97] cursor-pointer whitespace-nowrap"
+        >
+          <Plus className="w-3.5 h-3.5" weight="bold" />
+          拆件
+        </button>
+      </div>
+
+      {/* TOP-RIGHT COMPACT UTILITY CAPSULE */}
+      <div
+        className={`fixed top-4 right-4 z-30 h-11 px-1.5 rounded-2xl border flex items-center gap-1 ${panelCls}`}
+      >
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".zip,.psd"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = '';
+            if (f) void handleImportFile(f);
+          }}
+        />
+
+        {/* Presenter Always-On-Top PiP & OBS Transparent Overlay Menu */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setIoMenuOpen(false);
+              setPipMenuOpen((v) => !v);
+            }}
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold transition cursor-pointer whitespace-nowrap ${
+              pipActive || pipMenuOpen ? 'bg-orange-600 text-white' : subtleBtn
+            }`}
+          >
+            <PictureInPicture className="w-3.5 h-3.5" weight={pipActive || desktopRunning ? 'fill' : 'regular'} />
+            {desktopRunning ? '透明桌宠运行中' : pipActive ? '浮窗直播中' : '主播浮窗'}
+          </button>
+
+          <AnimatePresence>
+            {pipMenuOpen && (
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className={`absolute right-0 mt-2 w-72 rounded-xl border p-3 z-40 space-y-2.5 ${panelCls}`}
+              >
+                {/* HERO OPTION: TRUE BORDERLESS PIXEL-TRANSPARENT CROSS-PLATFORM DESKTOP PET */}
+                <div className={`rounded-xl border p-2.5 space-y-2 ${darkUi ? 'border-orange-500/30 bg-orange-500/8' : 'border-orange-500/25 bg-orange-50/75'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11.5px] font-bold flex items-center gap-1.5">
+                      <Desktop className="w-3.5 h-3.5 text-orange-600" weight="fill" />
+                      真透明无边框桌宠
+                    </span>
+                    <span className="rounded bg-orange-600/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-orange-600 dark:text-orange-400">
+                      Win / macOS
+                    </span>
+                  </div>
+                  <p className={`text-[10.5px] leading-relaxed ${darkUi ? 'text-zinc-300' : 'text-zinc-600'}`}>
+                    100% 透明镂空置顶悬浮，支持单摄像头联动（在主网页开启面捕/音捕后自动实时驱动桌宠），⌘⇧L / Ctrl+Shift+L 切换鼠标穿透。
+                  </p>
+                  {overlayClientCount > 0 && (
+                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      已连接 {overlayClientCount} 个桌面/OBS 窗口（单面捕实时同步中）
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleTransparentDesktop()}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+                      desktopRunning
+                        ? 'bg-zinc-800 hover:bg-zinc-700 text-white'
+                        : 'bg-orange-600 hover:bg-orange-700 text-white shadow-xs'
+                    }`}
+                  >
+                    <Desktop className="w-4 h-4" weight="fill" />
+                    {desktopRunning ? '关闭透明桌宠窗口' : '一键启动透明桌宠'}
+                  </button>
+                </div>
+
+                {/* SECONDARY: BROWSER PIP & OBS TRANSPARENT SOURCE */}
+                <div className={`pt-2 border-t space-y-2 ${darkUi ? 'border-white/10' : 'border-zinc-900/10'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[10.5px] font-semibold ${darkUi ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                      浏览器画中画 (PiP) 与 OBS 透明源
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1">
+                    {[
+                      { id: 'dark' as const, label: '暗夜棚' },
+                      { id: 'light' as const, label: '浅灰棚' },
+                      { id: 'chroma' as const, label: '绿幕抠像' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setPipBg(opt.id);
+                          stageRef.current?.setPresenterPiPBackground(opt.id);
+                        }}
+                        className={`rounded-lg py-1 text-[10.5px] font-semibold transition cursor-pointer ${
+                          pipBg === opt.id
+                            ? 'bg-orange-600 text-white'
+                            : darkUi
+                            ? 'bg-white/6 text-zinc-300 hover:bg-white/12'
+                            : 'bg-zinc-900/5 text-zinc-600 hover:bg-zinc-900/10'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleTogglePresenterPiP()}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg border py-1.5 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
+                      pipActive
+                        ? 'border-orange-500 bg-orange-600 text-white'
+                        : darkUi
+                        ? 'border-white/12 text-zinc-200 hover:bg-white/8'
+                        : 'border-zinc-900/12 text-zinc-700 hover:bg-zinc-900/5'
+                    }`}
+                  >
+                    <PictureInPicture className="w-3.5 h-3.5" />
+                    {pipActive ? '关闭网页画中画 (PiP)' : '弹出网页画中画 (PiP)'}
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyOverlayUrl('transparent')}
+                      className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[10.5px] font-medium cursor-pointer ${subtleBtn}`}
+                    >
+                      <Copy className="w-3 h-3" />
+                      复制 OBS 透明源
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPipMenuOpen(false);
+                        window.open(`${window.location.origin}/?overlay=1&bg=transparent`, '_blank', 'width=460,height=600');
+                      }}
+                      className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[10.5px] font-medium cursor-pointer ${subtleBtn}`}
+                    >
+                      <ArrowSquareOut className="w-3 h-3" />
+                      打开纯画布
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Compact Import/Export Menu */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setPipMenuOpen(false);
+              setIoMenuOpen((v) => !v);
+            }}
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11.5px] font-medium transition cursor-pointer whitespace-nowrap ${
+              ioMenuOpen ? 'bg-orange-600 text-white' : subtleBtn
+            }`}
+          >
+            <DownloadSimple className="w-3.5 h-3.5" />
+            导入导出
+          </button>
+
+          <AnimatePresence>
+            {ioMenuOpen && (
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={prefersReduced ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+                className={`absolute right-0 mt-2 w-48 rounded-xl border p-1.5 z-40 ${panelCls}`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIoMenuOpen(false);
+                    importInputRef.current?.click();
+                  }}
+                  className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer ${subtleBtn}`}
+                >
+                  <UploadSimple className="w-4 h-4 text-orange-600" />
+                  导入 .zip / .psd
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportZip}
+                  disabled={isExporting}
+                  className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 ${subtleBtn}`}
+                >
+                  <DownloadSimple className="w-4 h-4 text-orange-600" />
+                  导出运行包 (.zip)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPsd}
+                  disabled={isExporting}
+                  className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 ${subtleBtn}`}
+                >
+                  <FileCode className="w-4 h-4 text-orange-600" />
+                  导出分层 PSD
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIoMenuOpen(false);
+                    handleSnapshot();
+                  }}
+                  className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer ${subtleBtn}`}
+                >
+                  <Camera className="w-4 h-4 text-orange-600" />
+                  保存透明 PNG 快照
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <button
+          type="button"
+          onClick={cycleBackground}
+          title="切换舞台背景（浅灰棚 / 暗夜棚 / 透明 / 绿幕）"
+          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-medium transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
+        >
+          <Stack className="w-3.5 h-3.5" />
+          <span className="hidden lg:inline">{currentBgLabel}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setSettings((s) => ({
+              ...s,
+              darkUi: !s.darkUi,
+              background: !s.darkUi ? 'dark' : 'studio',
+            }))
+          }
+          title="切换明暗主题"
+          className={`p-1.5 rounded-lg transition cursor-pointer ${subtleBtn}`}
+        >
+          {darkUi ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setApiModalOpen(true)}
+          title="配置官方 Google Gemini API Key"
+          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
+            hasApiKey
+              ? darkUi
+                ? 'text-emerald-400 hover:bg-white/8'
+                : 'text-emerald-700 hover:bg-zinc-900/6'
+              : 'text-orange-600 hover:bg-orange-500/10'
+          }`}
+        >
+          <Key className="w-3.5 h-3.5" />
+          <span className="hidden xl:inline">{hasApiKey ? 'API' : '配置 Key'}</span>
+        </button>
+
+        <div className={`w-px h-5 ${darkUi ? 'bg-white/10' : 'bg-zinc-900/10'}`} />
+
+        <button
+          type="button"
+          onClick={() => setInspectorOpen((v) => !v)}
+          title={inspectorOpen ? '收起实时参数面板' : '展开实时参数面板'}
+          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold transition cursor-pointer whitespace-nowrap ${
+            inspectorOpen ? 'bg-orange-600/14 text-orange-600 dark:text-orange-400' : subtleBtn
+          }`}
+        >
+          <SidebarSimple className="w-4 h-4" weight={inspectorOpen ? 'fill' : 'regular'} />
+          <span className="hidden md:inline">参数</span>
+        </button>
+      </div>
+
+      {/* FLOATING PICTURE-IN-PICTURE MOCAP POD (Always mounted, slides open on demand) */}
+      <MocapPod
+        open={mocapPodOpen}
+        darkUi={darkUi}
+        mocapSettings={mocapSettings}
+        telemetry={telemetry}
+        videoRef={videoRef}
+        overlayCanvasRef={overlayCanvasRef}
+        onClose={() => setMocapPodOpen(false)}
+        onToggleWebcam={() => void handleToggleWebcam()}
+        onToggleAudio={() => void handleToggleAudio()}
+        onCalibrateNeutral={() => {
+          faceTrackerRef.current.calibrateNeutral();
+          showToast('已校准当前正脸为零点');
+        }}
+        onUpdateMocapSettings={(patch) => setMocapSettings((m) => ({ ...m, ...patch }))}
+      />
+
+      {/* RIGHT FLOATING 60FPS LIVE TELEMETRY & LAYERS RACK */}
+      <AnimatePresence>
+        {inspectorOpen && (
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, x: 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, x: 18 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <RightInspector
+              darkUi={darkUi}
+              model={model}
+              params={params}
+              liveFrameRef={liveFrameRef}
+              settings={settings}
+              highlightedPartId={highlightedPartId}
+              hasApiKey={hasApiKey}
+              onParamChange={handleParamChange}
+              onResetParams={handleResetParams}
+              onToggleSetting={(key) => setSettings((s) => ({ ...s, [key]: !s[key] }))}
+              onTogglePartVisible={(partId) =>
+                setModel((m) => ({
+                  ...m,
+                  parts: m.parts.map((p) => (p.id === partId ? { ...p, visible: !p.visible } : p)),
+                }))
+              }
+              onChangePartOpacity={(partId, opacity) =>
+                setModel((m) => ({
+                  ...m,
+                  parts: m.parts.map((p) => (p.id === partId ? { ...p, opacity } : p)),
+                }))
+              }
+              onMovePartZ={(partId, dir) =>
+                setModel((m) => ({
+                  ...m,
+                  parts: m.parts.map((p) =>
+                    p.id === partId ? { ...p, zIndex: p.zIndex + (dir === 'up' ? 2 : -2) } : p
+                  ),
+                }))
+              }
+              onHighlightPart={setHighlightedPartId}
+              onRegeneratePart={(part) => void handleRegeneratePart(part)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* HAIR FIT MICRO-ADJUSTER POPOVER (Real-time per-hair-layer X/Y/scale fine-tuning) */}
+      <HairAdjustPopover
+        open={hairAdjustOpen}
+        darkUi={darkUi}
+        hairParts={hairParts}
+        onClose={() => setHairAdjustOpen(false)}
+        onHighlightPart={setHighlightedPartId}
+        onPatchPart={handlePatchHairPart}
+        onResetPart={handleResetHairPart}
+        onResetAllHair={handleResetAllHair}
+      />
+
+      {/* BOTTOM-CENTER UNFOLDED TWO-TIER CINEMA COMMAND DOCK (Expressions & Motions BOTH always visible!) */}
+      <div
+        className={`fixed bottom-3.5 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100vw-24px)] rounded-2xl border px-2.5 py-1.5 flex flex-col gap-1.5 ${panelCls}`}
+      >
+        {/* TOP TIER: Unfolded Expressions (8) + Motions (5) Side-by-Side (Zero Folding!) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto studio-scroll">
+          <div className="flex items-center gap-1 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1 px-1.5 text-[10.5px] font-semibold whitespace-nowrap ${
+                darkUi ? 'text-zinc-400' : 'text-zinc-500'
+              }`}
+            >
+              <Smiley className="w-3.5 h-3.5 text-orange-600" weight="fill" />
+              表情
+            </span>
+            {EXPRESSION_PRESETS.map((expr) => {
+              const active = activeExpression === expr.id;
+              return (
+                <button
+                  key={expr.id}
+                  type="button"
+                  onClick={() => handleSelectExpression(expr.id)}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-medium transition active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+                    active ? 'bg-orange-600 text-white shadow-xs' : subtleBtn
+                  }`}
+                >
+                  {SHORT_EXPR_LABELS[expr.id]}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={`w-px h-4 shrink-0 ${darkUi ? 'bg-white/12' : 'bg-zinc-900/12'}`} />
+
+          <div className="flex items-center gap-1 shrink-0">
+            <span
+              className={`inline-flex items-center gap-1 px-1.5 text-[10.5px] font-semibold whitespace-nowrap ${
+                darkUi ? 'text-zinc-400' : 'text-zinc-500'
+              }`}
+            >
+              <Waveform className="w-3.5 h-3.5 text-orange-600" weight="fill" />
+              动作
+            </span>
+            {MOTION_PRESETS.map((mot) => {
+              const active = activeMotion?.id === mot.id;
+              return (
+                <button
+                  key={mot.id}
+                  type="button"
+                  onClick={() => setActiveMotion({ id: mot.id, startedAt: performance.now() })}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-medium transition active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+                    active ? 'bg-orange-600 text-white shadow-xs' : subtleBtn
+                  }`}
+                >
+                  {mot.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className={`h-px w-full ${darkUi ? 'bg-white/8' : 'bg-zinc-900/8'}`} />
+
+        {/* BOTTOM TIER: Tracking Modes + Mocap Pod + Hair Fit Adjuster + Stage Precision Controls */}
+        <div className="flex items-center justify-between gap-2 overflow-x-auto studio-scroll">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div
+              className={`flex items-center rounded-xl p-0.5 shrink-0 ${
+                darkUi ? 'bg-white/[0.06]' : 'bg-zinc-900/[0.05]'
+              }`}
+            >
+              {[
+                { id: 'cursor' as const, label: '光标', icon: Cursor },
+                { id: 'demo' as const, label: '演示', icon: Sparkle },
+                { id: 'webcam' as const, label: '面捕', icon: VideoCamera },
+                { id: 'manual' as const, label: '手动', icon: SlidersHorizontal },
+              ].map((m) => {
+                const Icon = m.icon;
+                const active = settings.trackingMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => handleModeChange(m.id)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11.5px] font-semibold transition active:scale-[0.97] cursor-pointer whitespace-nowrap ${
+                      active ? 'bg-orange-600 text-white shadow-xs' : subtleBtn
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" weight={active ? 'fill' : 'regular'} />
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMocapPodOpen((v) => !v)}
+              title="展开 / 收起本地面捕与音捕舱"
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer shrink-0 whitespace-nowrap ${
+                mocapPodOpen || telemetry.active || mocapSettings.audioLipSync
+                  ? 'bg-orange-600/15 text-orange-600 dark:text-orange-400'
+                  : subtleBtn
+              }`}
+            >
+              {mocapSettings.audioLipSync ? (
+                <Microphone className="w-3.5 h-3.5" weight="fill" />
+              ) : (
+                <VideoCamera className="w-3.5 h-3.5" />
+              )}
+              面捕舱
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setHairAdjustOpen((v) => !v)}
+              title="单独微调双马尾、前刘海、鬓发与呆毛的 X/Y 贴合位置与缩放"
+              className={`relative inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer shrink-0 whitespace-nowrap ${
+                hairAdjustOpen
+                  ? 'bg-orange-600 text-white shadow-xs'
+                  : hasHairAdjustments
+                  ? 'bg-orange-600/15 text-orange-600 dark:text-orange-400'
+                  : subtleBtn
+              }`}
+            >
+              <Scissors className="w-3.5 h-3.5" weight={hairAdjustOpen ? 'fill' : 'regular'} />
+              头发微调
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0 pr-0.5">
+            {overlayClientCount > 0 && (
+              <span
+                title="主网页动捕/表情正在同步驱动透明桌宠或 OBS 窗口"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 px-2 py-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                单动捕联动中
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setSettings((s) => ({ ...s, showMesh: !s.showMesh }))}
+              title="显示 WebGL2 网格线框"
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                settings.showMesh ? 'bg-orange-600 text-white' : subtleBtn
+              }`}
+            >
+              <GridFour className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettings((s) => ({ ...s, editLandmarks: !s.editLandmarks }))}
+              title="校准头颈 / 五官支点"
+              className={`p-1.5 rounded-lg transition cursor-pointer ${
+                settings.editLandmarks ? 'bg-orange-600 text-white' : subtleBtn
+              }`}
+            >
+              <Crosshair className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => stageRef.current?.resetCamera()}
+              title="滚轮可丝滑缩放，点击一键复位 100%"
+              className={`rounded-lg px-2 py-1 font-mono-num text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+
+            <span className="font-mono-num text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 px-1.5 whitespace-nowrap">
+              {fps} FPS
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* TOAST BANNER */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? undefined : { opacity: 0, y: -10 }}
+            transition={{ duration: 0.18 }}
+            className="fixed top-[68px] left-1/2 -translate-x-1/2 z-50 rounded-xl bg-zinc-900/94 text-white border border-white/10 px-4 py-2 text-xs font-medium shadow-xl backdrop-blur-md whitespace-nowrap"
+          >
+            {toast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* MODALS & DRAWERS */}
+      <CreatorModal
+        open={creatorOpen}
+        hasApiKey={hasApiKey}
+        onClose={() => setCreatorOpen(false)}
+        onOpenSettings={() => setApiModalOpen(true)}
+        onModelReady={(next) => void handleModelReady(next)}
+        onImportFile={handleImportFile}
+      />
+
+      <ApiSettingsModal
+        open={apiModalOpen}
+        hasServerKey={hasServerKey}
+        onClose={() => setApiModalOpen(false)}
+        onSaved={() => void refreshHealth()}
+      />
+
+      <HistoryDrawer
+        open={historyOpen}
+        darkUi={darkUi}
+        activeModelId={model.id}
+        builtInPresets={visibleBuiltInPresets}
+        hiddenBuiltInCount={hiddenBuiltInCount}
+        records={historyRecords}
+        onClose={() => setHistoryOpen(false)}
+        onSelectBuiltIn={(preset) => {
+          handleSwitchBuiltIn(preset);
+          setHistoryOpen(false);
+        }}
+        onHideBuiltIn={(id) => void handleHideBuiltIn(id)}
+        onRestoreBuiltIns={handleRestoreBuiltIns}
+        onSelectRecord={async (id) => {
+          const loaded = await loadHistoryModel(id);
+          if (loaded) {
+            setModel(applySavedHairAdjustments(loaded));
+            setNoModelAvailable(false);
+            setActiveModelId(loaded.id);
+            setParams({ ...DEFAULT_RIG_PARAMS });
+            setActiveExpression('normal');
+            setHistoryOpen(false);
+            showToast(`已载入「${loaded.name}」`);
+          }
+        }}
+        onDeleteRecord={async (id) => {
+          await deleteHistoryModel(id);
+          await refreshHistory();
+          if (model.id === id) {
+            if (visibleBuiltInPresets[0]) {
+              setModel(applySavedHairAdjustments(visibleBuiltInPresets[0]));
+              setActiveModelId(visibleBuiltInPresets[0].id);
+            } else {
+              setModel(EMPTY_MODEL);
+              setNoModelAvailable(true);
+            }
+          }
+          showToast('已删除该历史工程');
+        }}
+      />
+    </div>
+  );
+}
