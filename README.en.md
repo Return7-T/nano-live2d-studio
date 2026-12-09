@@ -11,14 +11,27 @@ Turn any 2D illustration into a 38-layer, 60 FPS animated Live2D VTuber avatar u
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Cloudflare%20Workers-f38020.svg)](https://nano-live2d-studio.nano-live2d-studio.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ea580c.svg)](./LICENSE)
 [![WebGL2](https://img.shields.io/badge/Engine-WebGL2%2060FPS-10b981.svg)](#architecture)
-[![Desktop Pet](https://img.shields.io/badge/Desktop%20Pet-Windows%20%26%20macOS-2563eb.svg)](#transparent-desktop-pet-windows--macos)
-[![Gemini API](https://img.shields.io/badge/AI-Gemini%20Nano%20Banana%203-f59e0b.svg)](#creating-your-own-character-with-ai)
+[![Desktop Pet](https://img.shields.io/badge/Desktop%20Pet-Windows%20%26%20macOS-2563eb.svg)](#tutorial-1-transparent-desktop-pet-windows--macos)
+[![Gemini API](https://img.shields.io/badge/AI-Gemini%20Nano%20Banana%203-f59e0b.svg)](#tutorial-3-creating-your-own-live2d-character-with-nano-banana-3)
+
+**Live Demo URL**: https://nano-live2d-studio.nano-live2d-studio.workers.dev
 
 <br />
 
 <img src="./docs/images/studio-hero-light.png" alt="NanoLive2D Studio Light Theme" width="100%" />
 
 </div>
+
+---
+
+## Live Demo (Try Instantly in Browser)
+
+> [!TIP]
+> **Open Online Demo**: [https://nano-live2d-studio.nano-live2d-studio.workers.dev](https://nano-live2d-studio.nano-live2d-studio.workers.dev) (hosted globally on Cloudflare Workers)
+>
+> - **Zero setup required**: Test the 60 FPS WebGL2 rig, 8 expressions & motions, **100% local in-browser 52-ARKit webcam face tracking** (no video leaves your device), microphone lip-sync, Hair Fit micro-adjuster, drag-pan canvas, and layered `.psd` / `.zip` import-export right away.
+> - **AI 38-Layer Decomposition (BYOK)**: Click **API** in the top-right bar and paste your own Google Gemini API Key to generate and decompose custom characters directly online.
+> - **Want the borderless transparent Desktop Pet?** Follow [Quick Start](#quick-start) below to run locally (`npm run dev` or `npm run desktop:standalone`), since native transparent Electron overlays require a local desktop process.
 
 ---
 
@@ -100,6 +113,8 @@ flowchart LR
 
 ## Quick Start
 
+> **Want to try it without installing?** Open the live hosted demo directly: [https://nano-live2d-studio.nano-live2d-studio.workers.dev](https://nano-live2d-studio.nano-live2d-studio.workers.dev)
+
 ### Prerequisites
 
 - **Node.js 20+** (recommended: Node.js 22 LTS)
@@ -132,6 +147,15 @@ npm run dev
 Open **http://localhost:5173** in Chrome, Edge, or Safari.
 - Frontend Studio runs on `http://localhost:5173`
 - Local API & Cross-Process Mocap Sync Server runs on `http://localhost:3001`
+
+### 4. Deploy Your Own Online Demo to Cloudflare Workers (Optional)
+
+The repository ships with `wrangler.jsonc` and an edge worker at `worker/index.ts`, ready for one-command deployment:
+
+```bash
+npm run build
+npx wrangler deploy
+```
 
 ---
 
@@ -245,6 +269,9 @@ nano-live2d-studio/
 │   │   ├── faceTracker.ts       # MediaPipe 52-ARKit + One-Euro filter + vertical noseY float
 │   │   └── audioLipSync.ts      # Web Audio RMS/formant real-time lip-sync
 │   └── utils/rigArchive.ts      # Layered PSD & ZIP import/export (ag-psd + JSZip)
+├── worker/
+│   └── index.ts                 # Cloudflare Workers edge router & BYOK Gemini API proxy
+├── wrangler.jsonc               # Cloudflare Workers static assets + worker config
 └── docs/release-desktop.yml.example # GitHub Actions template for Windows .exe & macOS .dmg builds
 ```
 

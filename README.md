@@ -14,11 +14,24 @@
 [![Desktop Pet](https://img.shields.io/badge/透明桌宠-Windows%20%26%20macOS-2563eb.svg)](#教程一windows--macos-真透明无边框桌宠)
 [![Gemini API](https://img.shields.io/badge/AI-Gemini%20Nano%20Banana%203-f59e0b.svg)](#教程三用-nano-banana-3-生成并拆解自己的角色)
 
+**在线演示地址**：https://nano-live2d-studio.nano-live2d-studio.workers.dev
+
 <br />
 
 <img src="./docs/images/studio-hero-light.png" alt="NanoLive2D Studio 浅色画廊主题" width="100%" />
 
 </div>
+
+---
+
+## 在线演示（免安装直接体验）
+
+> [!TIP]
+> **立即访问在线版**：[https://nano-live2d-studio.nano-live2d-studio.workers.dev](https://nano-live2d-studio.nano-live2d-studio.workers.dev)（部署于 Cloudflare Workers 全球边缘节点）
+>
+> - **零安装即开即玩**：直接体验 60 FPS WebGL2 渲染、8 套表情与动作、**本地浏览器 52-ARKit 摄像头面捕**（视频流仅在本地计算，不上传服务器）、麦克风口型同步、头发贴合微调、画布自由拖拽缩放与分层 `.psd` / `.zip` 导入导出。
+> - **AI 在线拆件（BYOK）**：点击网页右上角 **API** 填入自己的 Google Gemini API Key，即可在浏览器中直接体验 Nano Banana 3 自动生成与 38 层拆件。
+> - **需要真透明无边框桌面宠物？** 请按下方 [快速开始](#快速开始) 在本地运行 `npm run dev` 或 `npm run desktop:standalone`（Electron 原生透明窗口需本地运行）。
 
 ---
 
@@ -101,6 +114,8 @@ flowchart LR
 
 ## 快速开始
 
+> **只想先试试效果？** 无需安装环境，直接打开在线演示地址：[https://nano-live2d-studio.nano-live2d-studio.workers.dev](https://nano-live2d-studio.nano-live2d-studio.workers.dev)
+
 ### 环境准备
 
 - **Node.js 20+**（推荐 Node.js 22 LTS）
@@ -133,6 +148,15 @@ npm run dev
 浏览器打开 **http://localhost:5173** 即可使用：
 - Web 控制台：`http://localhost:5173`
 - 本地后端与跨进程动捕同步服务：`http://localhost:3001`
+
+### 4. 一键部署自己的在线版（Cloudflare Workers，可选）
+
+本项目已内置 `wrangler.jsonc` 与边缘入口 `worker/index.ts`，可直接免费部署到你自己的 Cloudflare Workers 域名：
+
+```bash
+npm run build
+npx wrangler deploy
+```
 
 ---
 
@@ -243,6 +267,9 @@ nano-live2d-studio/
 │   │   ├── faceTracker.ts       # MediaPipe 52-ARKit + One-Euro 滤波 + 鼻尖高度 Y 跟随
 │   │   └── audioLipSync.ts      # Web Audio 实时声学口型同步
 │   └── utils/rigArchive.ts      # 分层 PSD / ZIP 导入导出（ag-psd + JSZip）
+├── worker/
+│   └── index.ts                 # Cloudflare Workers 边缘入口与 BYOK Gemini API 路由
+├── wrangler.jsonc               # Cloudflare Workers 静态资源 + 边缘函数部署配置
 └── docs/release-desktop.yml.example # GitHub Actions 双端打包模板（Windows .exe 与 macOS .dmg）
 ```
 
