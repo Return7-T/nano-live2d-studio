@@ -1720,7 +1720,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => stageRef.current?.resetCamera()}
-              title="滚轮可丝滑缩放，点击一键复位 100%"
+              title="按住左键自由拖动画布 · 滚轮丝滑缩放 · 点击一键居中复位"
               className={`rounded-lg px-2 py-1 font-mono-num text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
             >
               {Math.round(zoom * 100)}%

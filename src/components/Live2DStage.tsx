@@ -369,10 +369,11 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         const ratio = nextZoom / Math.max(0.01, prev.zoom);
 
         // Anchor zoom smoothly toward cursor clip-space coordinate
+        const maxPan = Math.max(2.2, nextZoom * 1.45);
         const clipX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         const clipY = 1 - ((e.clientY - rect.top) / rect.height) * 2;
-        const nextPanX = Math.max(-2.2, Math.min(2.2, clipX - (clipX - prev.panX) * ratio));
-        const nextPanY = Math.max(-2.2, Math.min(2.2, clipY - (clipY - prev.panY) * ratio));
+        const nextPanX = Math.max(-maxPan, Math.min(maxPan, clipX - (clipX - prev.panX) * ratio));
+        const nextPanY = Math.max(-maxPan, Math.min(maxPan, clipY - (clipY - prev.panY) * ratio));
 
         targetCameraRef.current = { zoom: nextZoom, panX: nextPanX, panY: nextPanY };
       };
@@ -649,14 +650,15 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         // 7) Step Multi-Chain Physics & Eye Jelly
         const physOut = physicsRef.current.step(sp, dt, s.physicsEnabled);
 
-        // 7b) Smooth 60 FPS Inertial Camera Zoom & Pan (butter-smooth zero-step lerp)
+        // 7b) Smooth 60 FPS Inertial Camera Zoom & Pan (crisp 1:1 tracking while dragging, silky easing on release)
         {
-          const camLerp = 1 - Math.exp(-15.5 * dt);
+          const zoomLerp = 1 - Math.exp(-15.5 * dt);
+          const panLerp = dragRef.current.mode === 'pan' ? 1 - Math.exp(-34 * dt) : 1 - Math.exp(-16.5 * dt);
           const cur = cameraRef.current;
           const tgt = targetCameraRef.current;
-          cur.zoom += (tgt.zoom - cur.zoom) * camLerp;
-          cur.panX += (tgt.panX - cur.panX) * camLerp;
-          cur.panY += (tgt.panY - cur.panY) * camLerp;
+          cur.zoom += (tgt.zoom - cur.zoom) * zoomLerp;
+          cur.panX += (tgt.panX - cur.panX) * panLerp;
+          cur.panY += (tgt.panY - cur.panY) * panLerp;
           if (Math.abs(tgt.zoom - cur.zoom) < 0.0004) cur.zoom = tgt.zoom;
           if (Math.abs(tgt.panX - cur.panX) < 0.0004) cur.panX = tgt.panX;
           if (Math.abs(tgt.panY - cur.panY) < 0.0004) cur.panY = tgt.panY;
@@ -817,7 +819,9 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         return;
       }
-      if (e.button === 2 || e.button === 1) {
+      // Hold left / middle / right mouse button to freely drag-pan the canvas;
+      // quick click without moving still triggers the cute elastic bounce hop!
+      if (e.button === 0 || e.button === 1 || e.button === 2) {
         dragRef.current = {
           mode: 'pan',
           startX: e.clientX,
@@ -827,16 +831,6 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
           origPanY: targetCameraRef.current.panY,
         };
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-      } else if (e.button === 0) {
-        dragRef.current = {
-          mode: 'look',
-          startX: e.clientX,
-          startY: e.clientY,
-          moved: false,
-          origPanX: targetCameraRef.current.panX,
-          origPanY: targetCameraRef.current.panY,
-        };
-        updatePointerLook(e.clientX, e.clientY);
       }
     };
 
@@ -875,22 +869,22 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
       if (ds.mode === 'pan') {
         const el = containerRef.current;
         if (!el) return;
-        const rect = el.getBoundingClientRect();
-        const dx = ((e.clientX - ds.startX) / rect.width) * 2;
-        const dy = -((e.clientY - ds.startY) / rect.height) * 2;
+        const pxDist = Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY);
+        if (!ds.moved && pxDist < 4) return;
         ds.moved = true;
+        const rect = el.getBoundingClientRect();
+        const dx = ((e.clientX - ds.startX) / Math.max(1, rect.width)) * 2;
+        const dy = -((e.clientY - ds.startY) / Math.max(1, rect.height)) * 2;
+        const maxPan = Math.max(2.2, targetCameraRef.current.zoom * 1.45);
         targetCameraRef.current = {
           ...targetCameraRef.current,
-          panX: Math.max(-2.2, Math.min(2.2, ds.origPanX + dx)),
-          panY: Math.max(-2.2, Math.min(2.2, ds.origPanY + dy)),
+          panX: Math.max(-maxPan, Math.min(maxPan, ds.origPanX + dx)),
+          panY: Math.max(-maxPan, Math.min(maxPan, ds.origPanY + dy)),
         };
         return;
       }
 
-      if (ds.mode === 'look') {
-        if (Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY) > 6) ds.moved = true;
-        updatePointerLook(e.clientX, e.clientY);
-      } else if (settings.trackingMode === 'cursor' && !settings.editLandmarks) {
+      if (settings.trackingMode === 'cursor' && !settings.editLandmarks) {
         updatePointerLook(e.clientX, e.clientY);
       }
     };
@@ -908,7 +902,7 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         return;
       }
       const ds = dragRef.current;
-      if (ds.mode === 'look' && !ds.moved && !settings.editLandmarks) {
+      if (ds.mode === 'pan' && !ds.moved && e.button === 0 && !settings.editLandmarks) {
         physicsRef.current.triggerBounce(1.0);
       }
       dragRef.current.mode = 'none';
@@ -951,6 +945,7 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onPointerLeave={handlePointerLeave}
         onContextMenu={(e) => e.preventDefault()}
       >
