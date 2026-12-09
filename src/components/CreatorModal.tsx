@@ -19,6 +19,7 @@ import type { AvatarModel, RigPart } from '../types/rig';
 import { CHARACTER_PROMPT_PRESETS } from '../engine/presets';
 import { decomposeCharacterStreamApi, generateCharacterApi } from '../services/api';
 import { postProcessDecomposedParts } from '../engine/partPostProcessor';
+import { useI18n } from '../i18n';
 
 interface CreatorModalProps {
   open: boolean;
@@ -40,6 +41,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
   onModelReady,
   onImportFile,
 }) => {
+  const { tr } = useI18n();
   const [tab, setTab] = useState<InputTab>('upload');
   const [prompt, setPrompt] = useState(CHARACTER_PROMPT_PRESETS[0].prompt);
   const [characterName, setCharacterName] = useState('');
@@ -265,13 +267,16 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
             </div>
             <div>
               <h2 className="text-[15px] font-bold flex items-center gap-2">
-                Nano Banana 3 角色生成 &amp; 高精面部自动拆件工坊
+                {tr('Nano Banana 3 角色生成 & 高精面部自动拆件工坊', 'Nano Banana 3 Character Generator & Auto-Rigger')}
                 <span className="rounded bg-orange-50 border border-orange-200 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-orange-600">
                   gemini-nano-banana-3 · v1beta
                 </span>
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                官方 Gemini v1beta 透明通道 + 亚像素对齐 + 眼白/虹膜/高光/牙舌微层自动精分
+                {tr(
+                  '官方 Gemini v1beta 透明通道 + 亚像素对齐 + 眼白/虹膜/高光/牙舌微层自动精分',
+                  'Official Gemini v1beta alpha matting + sub-pixel alignment + eye/mouth micro-layer splitting'
+                )}
               </p>
             </div>
           </div>
@@ -287,7 +292,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
               }`}
             >
               <KeyRound className="w-3.5 h-3.5" />
-              {hasApiKey ? 'Gemini API 已就绪' : '配置 Gemini Key'}
+              {hasApiKey ? tr('Gemini API 已就绪', 'Gemini API Ready') : tr('配置 Gemini Key', 'Set Gemini Key')}
             </button>
             <button
               type="button"
@@ -310,7 +315,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
               <div className="flex items-center justify-between mb-2.5">
                 <span className="text-xs font-bold flex items-center gap-1.5">
                   <span className="font-mono-num text-orange-500">01</span>
-                  选择或生成角色立绘
+                  {tr('选择或生成角色立绘', 'Choose or Generate Character Art')}
                 </span>
                 <div className="inline-flex rounded-lg bg-slate-200/70 p-0.5">
                   <button
@@ -321,7 +326,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                     }`}
                   >
                     <Upload className="w-3.5 h-3.5" />
-                    上传 / 粘贴
+                    {tr('上传 / 粘贴', 'Upload / Paste')}
                   </button>
                   <button
                     type="button"
@@ -331,7 +336,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                     }`}
                   >
                     <Wand2 className="w-3.5 h-3.5" />
-                    NB3 生成 / IP 重绘
+                    {tr('NB3 生成 / IP 重绘', 'NB3 Generate')}
                   </button>
                 </div>
               </div>
@@ -361,9 +366,11 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                   <div className="w-11 h-11 mx-auto rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mb-2.5">
                     <ImageIcon className="w-5 h-5" />
                   </div>
-                  <p className="text-sm font-semibold">拖拽立绘、点击上传，或直接粘贴图片</p>
+                  <p className="text-sm font-semibold">
+                    {tr('拖拽立绘、点击上传，或直接粘贴图片', 'Drag art here, click to upload, or paste')}
+                  </p>
                   <p className="text-xs text-slate-500 mt-1 flex items-center justify-center gap-1.5 flex-wrap">
-                    <span>支持 PNG / JPG / WebP，也支持直接导入分层 .psd 与 .zip</span>
+                    <span>{tr('支持 PNG / JPG / WebP，也支持直接导入分层 .psd 与 .zip', 'Supports PNG / JPG / WebP, or layered .psd / .zip rigs')}</span>
                     <kbd className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono-num text-[10px] font-semibold text-slate-700">
                       <ClipboardPaste className="w-3 h-3 text-orange-600" />
                       Ctrl+V / ⌘V
@@ -417,7 +424,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                         onClick={() => refFileInputRef.current?.click()}
                         className="rounded-lg border border-slate-200 bg-slate-50 hover:border-orange-400 px-2.5 py-1 text-[11px] font-medium cursor-pointer"
                       >
-                        {refImageUrl ? '更换 IP 参考图' : '+ 附加 IP 参考图（可选）'}
+                        {refImageUrl ? tr('更换 IP 参考图', 'Change Reference') : tr('+ 附加 IP 参考图（可选）', '+ Attach Reference (Optional)')}
                       </button>
                       {refImageUrl && (
                         <button
@@ -425,7 +432,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                           onClick={() => setRefImageUrl(null)}
                           className="text-[11px] text-rose-500 hover:underline cursor-pointer"
                         >
-                          移除
+                          {tr('移除', 'Remove')}
                         </button>
                       )}
                     </div>
@@ -436,17 +443,17 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                         onChange={(e) => setAspectRatio(e.target.value as '3:4' | '1:1' | '2:3')}
                         className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]"
                       >
-                        <option value="3:4">3:4 半身</option>
-                        <option value="2:3">2:3 长立绘</option>
-                        <option value="1:1">1:1 头像</option>
+                        <option value="3:4">{tr('3:4 半身', '3:4 Bust')}</option>
+                        <option value="2:3">{tr('2:3 长立绘', '2:3 Portrait')}</option>
+                        <option value="1:1">{tr('1:1 头像', '1:1 Square')}</option>
                       </select>
                       <select
                         value={imageSize}
                         onChange={(e) => setImageSize(e.target.value as '1K' | '2K')}
                         className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px]"
                       >
-                        <option value="1K">1K 极速</option>
-                        <option value="2K">2K 高清</option>
+                        <option value="1K">{tr('1K 极速', '1K Fast')}</option>
+                        <option value="2K">{tr('2K 高清', '2K HD')}</option>
                       </select>
                     </div>
                   </div>
@@ -460,12 +467,12 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                     {isGenerating ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        Nano Banana 3 生成中...
+                        {tr('Nano Banana 3 生成中...', 'Generating with Nano Banana 3...')}
                       </>
                     ) : (
                       <>
                         <Sparkles className="w-3.5 h-3.5" />
-                        生成原生透明底立绘
+                        {tr('生成原生透明底立绘', 'Generate Transparent Character Art')}
                       </>
                     )}
                   </button>
@@ -477,7 +484,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                   type="text"
                   value={characterName}
                   onChange={(e) => setCharacterName(e.target.value)}
-                  placeholder="角色名称（可选）"
+                  placeholder={tr('角色名称（可选）', 'Character Name (Optional)')}
                   className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-orange-500 focus:outline-none"
                 />
                 {sourceImageUrl && (
@@ -488,7 +495,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                       onChange={(e) => setRemoveBgFirst(e.target.checked)}
                       className="accent-orange-600"
                     />
-                    先用 NB3 透明抠图
+                    {tr('先用 NB3 透明抠图', 'Remove BG with NB3 first')}
                   </label>
                 )}
               </div>
@@ -498,21 +505,27 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
             <div>
               <span className="text-xs font-bold flex items-center gap-1.5 mb-2.5">
                 <span className="font-mono-num text-orange-500">02</span>
-                选择 Live2D 拆件精细度
+                {tr('选择 Live2D 拆件精细度', 'Choose Live2D Layer Detail')}
               </span>
               <div className="grid grid-cols-1 gap-2">
                 {[
                   {
                     id: 'precision-face' as const,
-                    title: '高精面部全拆（24+ 商业级图层 · 推荐面捕）',
-                    badge: '最高面部准确度',
-                    desc: '逐层隔离独立双耳（反视差）、无五官纯净脸底、鼻尖、眼白蒙版/虹膜/果冻高光/上睫毛/微笑闭眼、口腔/牙/舌/张闭嘟嘴、左右独立眉、前后发与呆毛，彻底杜绝穿帮重影。',
+                    title: tr('高精面部全拆（24+ 商业级图层 · 推荐面捕）', 'Precision Full Rig (24+ Layers · Best for Mocap)'),
+                    badge: tr('最高面部准确度', 'Highest Accuracy'),
+                    desc: tr(
+                      '逐层隔离独立双耳（反视差）、无五官纯净脸底、鼻尖、眼白蒙版/虹膜/果冻高光/上睫毛/微笑闭眼、口腔/牙/舌/张闭嘟嘴、左右独立眉、前后发与呆毛，彻底杜绝穿帮重影。',
+                      'Isolates independent ears, clean featureless face base, sclera/iris/highlights/lashes/closed eyes, cavity/teeth/tongue/pout mouths, brows, and hair strands with zero ghosting.'
+                    ),
                   },
                   {
                     id: 'fast-layered' as const,
-                    title: '极速原生多层拆解（8~10 层 · 快速预览）',
-                    badge: '极速省额度',
-                    desc: '优先调用 Nano Banana 3 原生单次多层拆解分离宏观结构（保持无五官纯净脸底），再补齐左右独立眼睛、闭眼、双眉与口型差分。',
+                    title: tr('极速原生多层拆解（8~10 层 · 快速预览）', 'Fast Native Multi-Layer (8–10 Layers · Quick Preview)'),
+                    badge: tr('极速省额度', 'Fast & Light'),
+                    desc: tr(
+                      '优先调用 Nano Banana 3 原生单次多层拆解分离宏观结构（保持无五官纯净脸底），再补齐左右独立眼睛、闭眼、双眉与口型差分。',
+                      'Uses fast macro-layer decomposition for body/face/hair, then splits independent eyes, closed lids, brows, and mouth states.'
+                    ),
                   },
                 ].map((opt) => {
                   const sel = mode === opt.id;
@@ -556,8 +569,8 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold">
                 {streamedParts.length > 0
-                  ? `已拆解 RGBA 部件 (${streamedParts.length})`
-                  : '角色立绘预览'}
+                  ? `${tr('已拆解 RGBA 部件', 'Decomposed RGBA Layers')} (${streamedParts.length})`
+                  : tr('角色立绘预览', 'Character Preview')}
               </span>
               {progress && (
                 <span className="font-mono-num text-[11px] font-semibold text-orange-600">
@@ -610,9 +623,9 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
               <div className="flex-1 rounded-lg border border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-center p-6 min-h-[280px]">
                 <Layers className="w-9 h-9 text-slate-300 mb-2" />
                 <p className="text-xs text-slate-500">
-                  上传插画或用 Nano Banana 3 生成角色后
+                  {tr('上传插画或用 Nano Banana 3 生成角色后', 'Upload art or generate with Nano Banana 3')}
                   <br />
-                  这里会实时流式展示每个透明 RGBA 图层
+                  {tr('这里会实时流式展示每个透明 RGBA 图层', 'Transparent RGBA layers stream live here')}
                 </p>
               </div>
             )}
@@ -622,7 +635,10 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
         {/* Footer */}
         <div className="px-6 py-3.5 bg-white border-t border-slate-200 flex items-center justify-between">
           <span className="text-[11px] text-slate-500">
-            拆件完成后将自动执行全分辨率对齐、原画厚涂笔触/腮红保真、去重影溢色与眼/口微层精分
+            {tr(
+              '拆件完成后将自动执行全分辨率对齐、原画厚涂笔触/腮红保真、去重影溢色与眼/口微层精分',
+              'Auto-runs sub-pixel alignment, original-pixel fidelity transfer, de-fringe, and eye/mouth micro-splitting'
+            )}
           </span>
           <div className="flex items-center gap-2">
             {isDecomposing && (
@@ -632,7 +648,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 px-3.5 py-2 text-xs font-semibold cursor-pointer"
               >
                 <Square className="w-3 h-3 fill-current" />
-                中止任务
+                {tr('中止任务', 'Cancel')}
               </button>
             )}
             {completedModel ? (
@@ -644,7 +660,7 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-5 py-2 text-xs font-semibold text-white shadow-xs cursor-pointer"
               >
-                载入实时面捕舞台
+                {tr('载入实时面捕舞台', 'Load into Live Stage')}
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : (
@@ -657,12 +673,12 @@ export const CreatorModal: React.FC<CreatorModalProps> = ({
                 {isDecomposing ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    正在拆解部件...
+                    {tr('正在拆解部件...', 'Decomposing Layers...')}
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5" />
-                    开始 Nano Banana 3 智能拆件
+                    {tr('开始 Nano Banana 3 智能拆件', 'Start Nano Banana 3 Decomposition')}
                   </>
                 )}
               </button>

@@ -2,109 +2,111 @@
 
 # NanoLive2D Studio
 
-**Zero-Cubism AI Live2D Decomposition, WebGL2 Rigging, 52-ARKit Face Tracking & Cross-Platform Transparent Desktop Pet**
+**无需 Live2D Cubism 的 AI 分层拆件、WebGL2 骨骼绑定、52-ARKit 本地实时面捕与跨平台透明桌宠工作台**
 
-Turn any 2D illustration into a 38-layer, 60 FPS animated Live2D VTuber avatar using **Google Gemini Nano Banana 3**, a custom **WebGL2 Stencil & Cubic Bezier** engine, real-time **MediaPipe 52-ARKit** face tracking, and a borderless **Windows / macOS transparent floating desktop companion**.
+只需一张二次元立绘，借助 **Google Gemini Nano Banana 3** 自动拆解为 38 层无穿帮 RGBA 部件，在浏览器中通过自研 **WebGL2 Stencil + 4×4 贝塞尔网格** 引擎 60 FPS 实时驱动，支持 **MediaPipe 52-ARKit** 本地摄像头面捕、麦克风口型同步，以及 **Windows / macOS 无边框真透明悬浮桌宠**。
 
-[**English**](./README.md) · [**简体中文**](./README.zh-CN.md)
+[**简体中文**](./README.md) · [**English**](./README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-ea580c.svg)](./LICENSE)
-[![WebGL2](https://img.shields.io/badge/Engine-WebGL2%2060FPS-10b981.svg)](#architecture)
-[![Desktop Pet](https://img.shields.io/badge/Desktop%20Pet-Windows%20%26%20macOS-2563eb.svg)](#transparent-desktop-pet-windows--macos)
-[![Gemini API](https://img.shields.io/badge/AI-Gemini%20Nano%20Banana%203-f59e0b.svg)](#creating-your-own-character-with-ai)
+[![WebGL2](https://img.shields.io/badge/引擎-WebGL2%2060FPS-10b981.svg)](#技术架构)
+[![Desktop Pet](https://img.shields.io/badge/透明桌宠-Windows%20%26%20macOS-2563eb.svg)](#教程一windows--macos-真透明无边框桌宠)
+[![Gemini API](https://img.shields.io/badge/AI-Gemini%20Nano%20Banana%203-f59e0b.svg)](#教程三用-nano-banana-3-生成并拆解自己的角色)
 
 <br />
 
-<img src="./docs/images/studio-hero-light.png" alt="NanoLive2D Studio Light Theme" width="100%" />
+<img src="./docs/images/studio-hero-light.png" alt="NanoLive2D Studio 浅色画廊主题" width="100%" />
 
 </div>
 
 ---
 
-## Highlights
+## 核心特性
 
-- **AI-Powered 38-Layer Live2D Decomposition (No Live2D Cubism Required)**
-  - Uses official Google Gemini API (`gemini-nano-banana-3` + `gemini-4-hydrogen`) to split a single character illustration into cleanly inpainted RGBA layers: skull-locked front hair, twin-tails, side locks, ahoge, independent sclera/iris/highlights, stationary lower eyelashes, curved closed eyes, mutually exclusive mouth states, torso, and shoulder-pivoted arms.
-  - Export any rigged avatar as a **standard layered `.psd`** (Photoshop / Live2D Cubism compatible) or a portable **`.zip` live rig bundle**.
-- **60 FPS WebGL2 Stencil & 4x4 Cubic Bezier Engine**
-  - Triple-pass WebGL2 Stencil Buffer for crisp iris-inside-sclera clipping, dynamic anime bangs cast shadow onto face skin, and semi-transparent eyelashes/brows through bangs.
-  - Anatomically grounded rigging: stationary lower lashes during blink, zero-ghosting single-layer mouth transitions, subtle vertical breathing/mocap float (`bodyPosY`), and raglan shoulder-pivoted **dual-arm breathing sway**.
-  - Multi-segment damped pendulum physics for hair strands, twin-tails, ahoge, eye-jelly specular recoil, and hanging arm inertia.
-- **Local Real-Time 52-ARKit Face Tracking & Microphone Lip-Sync**
-  - Runs 100% locally in-browser via **MediaPipe Face Landmarker** (52 ARKit blendshapes + head 3D pose + vertical head float) with One-Euro low-latency filtering and privacy point-cloud mode.
-  - Real-time microphone audio lip-sync can run standalone or fused with camera tracking.
-- **Single-Camera Cross-Process Sync (Web Studio + Desktop Pet + OBS)**
-  - Start your webcam/microphone **once** in the web Studio and drive the web preview, the transparent **Windows / macOS Electron desktop pet**, and **OBS Browser Sources** simultaneously at real-time frame rate over a local SSE sync bus — avoiding Windows DirectShow single-process camera locks.
-- **Cross-Platform Borderless Transparent Desktop Pet (Windows & macOS)**
-  - True pixel-transparent frameless always-on-top avatar floating over slides, IDEs, browsers, or screen recordings (Screen Studio, OBS, QuickTime).
-  - Drag anywhere to position, mouse wheel to resize, 30 Hz global OS cursor gaze, native System Tray / Menu Bar menu, and global click-through toggle (`Ctrl+Shift+L` on Windows / `Cmd+Shift+L` on macOS).
-- **Hair Fit Micro-Adjuster & Full Character Library**
-  - Fine-tune any hair layer's X/Y alignment (down to 1 px nudges) and scale live without re-rendering assets; edits auto-save locally and sync to the desktop pet.
-  - Manage custom creations/imports and **remove or restore default demo characters** anytime in the Character Library.
+- **AI 自动 38 层 Live2D 高精拆件（零手工拆分）**
+  - 接入官方 Google Gemini API（`gemini-nano-banana-3` + `gemini-4-hydrogen`），自动补全被遮挡区域并拆分前刘海、左右双马尾、鬓发、呆毛、独立眼白/虹膜/双高光、静止下睫毛、闭合眼弧、互斥口型、躯干与独立双臂。
+  - 一键导出 **标准分层 `.psd`**（可直接导入 Photoshop / Live2D Cubism 二次精修）或 **`.zip` 实时运行包**。
+- **60 FPS WebGL2 蒙版与贝塞尔形变引擎**
+  - 三通道 WebGL2 Stencil 蒙版：虹膜严格裁切于眼白内、动态刘海投影落于脸部皮肤、透刘海眉眼半透叠层。
+  - 精细解剖绑定：眨眼时下睫毛严格静止、单层互斥口型杜绝“双层嘴”、头冠与马尾根部深度锁定不裂开、支持随呼吸与动捕微幅上下浮动（`bodyPosY`），以及**插肩袖肩关节双臂自然呼吸摆动**。
+  - 多段阻尼摆锤物理：前发、双马尾、侧发、呆毛、瞳孔高光果冻感与双臂惯性实时解算。
+- **100% 本地实时 52-ARKit 面捕与麦克风音捕**
+  - 浏览器本地运行 **MediaPipe Face Landmarker**（52 个 ARKit 混合变形权重 + 头部 3D 姿态 + 鼻尖高度上下跟随），内置 One-Euro 低延迟滤波与隐私点云模式，视频流不上传任何服务器。
+  - 支持麦克风实时声学口型同步，可独立使用也可与摄像头面捕融合。
+- **单摄像头跨进程实时联动（主网页 + 透明桌宠 + OBS）**
+  - 只需在主网页控制台开启**一次**摄像头面捕或麦克风音捕，本地 SSE 高速同步总线就会以实时帧率同时驱动网页预览、**Windows / macOS Electron 透明桌宠** 以及 **OBS 透明浏览器源**。
+  - 彻底规避 Windows DirectShow 摄像头无法被多进程同时占用的问题，同时大幅降低 GPU/CPU 开销。
+- **Windows / macOS 跨平台无边框真透明桌宠**
+  - 100% Alpha 透明镂空置顶悬浮在 PPT、IDE、浏览器与录屏软件（Screen Studio / OBS / QuickTime）之上。
+  - 支持鼠标拖拽摆位、滚轮缩放、30 Hz 全局屏幕光标视线跟随、系统托盘 / 菜单栏右键菜单，以及全局鼠标穿透快捷键（Windows `Ctrl+Shift+L` / macOS `⌘⇧L`）。
+- **头发贴合微调、自由拖动画布与完整中英双语界面**
+  - 底部命令栏直达 **「头发微调」** 面板，支持对任意头发图层进行 **1 px 十字微移**、X/Y 偏移与局部缩放，自动持久化保存并实时同步至桌宠。
+  - 画布支持**左键按住 1:1 丝滑拖动平移** + 滚轮缩放 + 一键居中复位，右上角支持 **中 / EN 双语界面一键切换**。
+  - 角色库支持管理自定义工程，并支持**一键移除/隐藏默认示例角色**（也可随时一键恢复）。
 
 ---
 
-## Visual Showcase
+## 实机效果一览
 
 <table>
   <tr>
     <td width="50%">
-      <img src="./docs/images/studio-hero-dark.png" alt="Dark Obsidian Studio Theme" />
-      <p align="center"><sub><b>Dark Obsidian Theme & Live 60 FPS Telemetry Bars</b></sub></p>
+      <img src="./docs/images/studio-hero-dark.png" alt="暗夜主题与 60 FPS 实时遥测参数条" />
+      <p align="center"><sub><b>暗夜工作台主题与 60 FPS 实时联动参数条</b></sub></p>
     </td>
     <td width="50%">
-      <img src="./docs/images/hair-adjust-and-rig.png" alt="Hair Fit Micro-Adjuster" />
-      <p align="center"><sub><b>Dedicated Hair Fit Micro-Adjuster (1px Nudge & Live Sync)</b></sub></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <img src="./docs/images/expressions-showcase.jpg" alt="8 Facial Expressions" />
-      <p align="center"><sub><b>8 Crisp Mutually Exclusive Expressions (Zero Double-Mouth Artifacts)</b></sub></p>
-    </td>
-    <td width="50%">
-      <img src="./docs/images/arms-sway-showcase.jpg" alt="Shoulder-Pivoted Arm Sway" />
-      <p align="center"><sub><b>Raglan Shoulder-Pivoted Dual-Arm Breathing & Tilt Sway</b></sub></p>
+      <img src="./docs/images/hair-adjust-and-rig.png" alt="头发贴合微调面板" />
+      <p align="center"><sub><b>独立「头发贴合微调」面板（1px 微移 + 实时同步桌宠）</b></sub></p>
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="./docs/images/desktop-pet-panel.png" alt="Transparent Desktop Pet Panel" />
-      <p align="center"><sub><b>Windows / macOS Transparent Desktop Pet, PiP & OBS Overlay Controls</b></sub></p>
+      <img src="./docs/images/expressions-showcase.jpg" alt="8 种表情实机效果" />
+      <p align="center"><sub><b>8 套单层互斥表情（零双层嘴 / 零眼白穿帮）</b></sub></p>
     </td>
     <td width="50%">
-      <img src="./docs/images/character-library.png" alt="Character Library" />
-      <p align="center"><sub><b>Character Library with Default Preset Delete & Restore</b></sub></p>
+      <img src="./docs/images/arms-sway-showcase.jpg" alt="双臂呼吸摆动效果" />
+      <p align="center"><sub><b>插肩袖独立双臂呼吸摆动与歪头惯性联动</b></sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="./docs/images/desktop-pet-panel.png" alt="主播浮窗与桌宠控制" />
+      <p align="center"><sub><b>Windows / macOS 真透明桌宠、网页 PiP 与 OBS 透明源面板</b></sub></p>
+    </td>
+    <td width="50%">
+      <img src="./docs/images/character-library.png" alt="角色库管理" />
+      <p align="center"><sub><b>角色库支持删除/隐藏默认示例角色与随时一键恢复</b></sub></p>
     </td>
   </tr>
 </table>
 
 ---
 
-## Architecture
+## 技术架构
 
 ```mermaid
 flowchart LR
-  A["2D Character Image"] --> B["Gemini Nano Banana 3<br/>+ Gemini 4 Vision Landmarks"]
-  B --> C["Pixel-Fidelity Post-Processor<br/>(Matte, Lash Split, Arm Split)"]
-  C --> D["WebGL2 Stencil & Bezier<br/>60 FPS Engine + Pendulum Physics"]
-  E["Single Webcam (52-ARKit)<br/>+ Mic Audio Lip-Sync"] --> D
-  D --> F["Web Studio UI<br/>(Live Telemetry + Hair Adjuster)"]
-  D -->|"/api/sync/push -> SSE /api/sync/stream"| G["Windows / macOS Electron<br/>Transparent Desktop Pet"]
-  D -->|"?overlay=1&bg=transparent"| H["OBS Studio Browser Source"]
+  A["2D 角色立绘"] --> B["Gemini Nano Banana 3 分层<br/>+ Gemini 4 视觉关键点识别"]
+  B --> C["像素级后处理流水线<br/>(透明扣底 / 上下睫毛剥离 / 独立拆臂)"]
+  C --> D["WebGL2 Stencil + 4x4 贝塞尔<br/>60 FPS 渲染 + 多段摆锤物理"]
+  E["单路摄像头 (52-ARKit)<br/>+ 麦克风实时音捕"] --> D
+  D --> F["Web 主控制台<br/>(实时参数条 + 头发微调)"]
+  D -->|"/api/sync/push -> SSE /api/sync/stream"| G["Windows / macOS Electron<br/>无边框真透明桌宠"]
+  D -->|"?overlay=1&bg=transparent"| H["OBS Studio 透明浏览器源"]
 ```
 
 ---
 
-## Quick Start
+## 快速开始
 
-### Prerequisites
+### 环境准备
 
-- **Node.js 20+** (recommended: Node.js 22 LTS)
+- **Node.js 20+**（推荐 Node.js 22 LTS）
 - **npm 10+**
-- Optional: A [Google AI Studio Gemini API Key](https://aistudio.google.com/apikey) if you want to generate or decompose brand-new characters (all viewing, face tracking, arm/hair physics, PSD/ZIP import-export, and desktop pet features work **100% free offline without an API key**).
+- （可选）[Google AI Studio Gemini API Key](https://aistudio.google.com/apikey) —— 仅在需要**新建/拆解自定义角色**时才需要填写；直接体验内置角色、导入本地 `.psd`/`.zip`、52-ARKit 摄像头面捕、麦克风口型同步及透明桌宠均 **无需任何 API Key，100% 免费本地运行**。
 
-### 1. Clone & Install
+### 1. 克隆并安装依赖
 
 ```bash
 git clone https://github.com/Return7-T/nano-live2d-studio.git
@@ -112,155 +114,152 @@ cd nano-live2d-studio
 npm install
 ```
 
-### 2. Configure API Key (Optional)
+### 2. 配置 API Key（可选）
 
-You can configure your key either in the web UI (top-right **API** button, stored strictly in your browser `localStorage`) or via `.env`:
+你可以直接在网页右上角点击 **API** 弹窗填写（BYOK 模式，仅保存在浏览器本地），或者复制 `.env.example`：
 
 ```bash
 cp .env.example .env
-# Edit .env and set GEMINI_API_KEY=your_key_here
+# 打开 .env 填入 GEMINI_API_KEY=你的密钥
 ```
 
-### 3. Run Studio Locally (macOS / Windows / Linux)
+### 3. 一键启动（Windows / macOS / Linux 通用）
 
 ```bash
 npm run dev
 ```
 
-Open **http://localhost:5173** in Chrome, Edge, or Safari.
-- Frontend Studio runs on `http://localhost:5173`
-- Local API & Cross-Process Mocap Sync Server runs on `http://localhost:3001`
+浏览器打开 **http://localhost:5173** 即可使用：
+- Web 控制台：`http://localhost:5173`
+- 本地后端与跨进程动捕同步服务：`http://localhost:3001`
 
 ---
 
-## Tutorials
+## 详细使用教程
 
-### Tutorial 1: Transparent Desktop Pet (Windows & macOS)
+### 教程一：Windows / macOS 真透明无边框桌宠（单摄像头联动）
 
-Float your Live2D avatar directly over PowerPoint, VS Code, browsers, or screen recordings with **zero window borders and true alpha transparency**.
+录屏讲解、直播或日常写代码时，可以让 Live2D 角色 100% 透明抠图悬浮在屏幕最前方，并且与主网页**共享同一路摄像头面捕与麦克风口型**。
 
-#### Option A: Launch directly from Web Studio (Recommended for Single-Cam Sync)
-1. Start the studio with `npm run dev` and open `http://localhost:5173`.
-2. (Optional) Click **面捕 (Mocap)** or **面捕舱** to enable your webcam/microphone in the web studio.
-3. Click **主播浮窗** in the top-right bar → **一键启动透明桌宠**.
-4. The borderless transparent window spawns on top of all apps and automatically syncs with your single web camera (`主站联动` / `单动捕联动中` badge turns green).
+#### 方式 A：从主网页一键启动（推荐，自动单面捕联动）
+1. 运行 `npm run dev` 并打开 `http://localhost:5173`。
+2. 在底栏点击 **面捕** 或 **面捕舱** 开启摄像头面捕 / 麦克风音捕。
+3. 点击右上角 **主播浮窗** → **一键启动透明桌宠**。
+4. 桌宠窗口会直接悬浮于所有应用上方；此时主网页底栏会亮起绿色 **「单动捕联动中」**，桌宠悬停栏也会亮起 **「主站联动」** —— 你只需要开一次摄像头，网页和桌宠会同步实时动起来！
 
-#### Desktop Pet Controls
-| Action | Windows | macOS |
+#### 桌宠交互快捷键与操作
+| 操作 | Windows | macOS |
 | :--- | :--- | :--- |
-| Move avatar | Left-drag anywhere on avatar | Left-drag anywhere on avatar |
-| Resize avatar | Mouse wheel scroll on avatar | Trackpad / mouse wheel scroll |
-| Toggle click-through lock | `Ctrl + Shift + L` (or System Tray) | `Cmd + Shift + L` (or Menu Bar Tray) |
-| Hover micro-toolbar | Hover mouse over avatar | Hover mouse over avatar |
-| Right-click system tray | Taskbar notification tray icon | Top menu bar orange badge |
+| 移动桌宠位置 | 鼠标左键按住人物直接拖拽 | 鼠标左键按住人物直接拖拽 |
+| 调整桌宠大小 | 鼠标指向人物直接滚轮缩放 | 鼠标指向人物滚轮 / 触控板缩放 |
+| 锁定 / 解锁鼠标穿透 | `Ctrl + Shift + L`（或托盘菜单） | `⌘ + Shift + L`（或菜单栏图标） |
+| 唤出悬停快捷条 | 鼠标移入人物底部自动显示，移出自动隐藏 | 鼠标移入人物底部自动显示，移出自动隐藏 |
+| 系统托盘控制 | 任务栏右下角橙色圆点右键菜单 | 顶部菜单栏橙色圆点点击菜单 |
 
-#### Option B: Run Standalone Desktop Pet (Offline)
+#### 方式 B：离线独立启动桌宠
 ```bash
 npm run desktop:standalone
 ```
-If the web studio is running, the desktop pet auto-connects for single-cam sync; otherwise it boots an embedded local static server automatically.
+如果此时主网页正在运行，桌宠会自动接入同步；如果未启动主网页，桌宠会自动启动内置静态服务离线运行，仍支持全局光标跟随、呼吸摆动与独立麦克风/面捕。
 
-#### Option C: Package Standalone Windows `.exe` or macOS `.dmg`
-- **On Windows** (builds Portable `.exe` + NSIS installer into `release/`):
+#### 方式 C：打包成 Windows `.exe` 或 macOS `.dmg` 独立程序
+- **在 Windows 上打包便携版 `.exe` 与安装包**（输出到 `release/`）：
   ```bash
   npm run build:desktop:win
   ```
-- **On macOS** (builds `.dmg` into `release/`):
+- **在 macOS 上打包 `.dmg`**（输出到 `release/`）：
   ```bash
   npm run build:desktop:mac
   ```
-- **Automated GitHub Releases**: Copy [`docs/release-desktop.yml.example`](./docs/release-desktop.yml.example) to `.github/workflows/release-desktop.yml`, then push a version tag (`git tag v1.0.0 && git push origin v1.0.0`) to automatically build and publish both Windows `.exe` and macOS `.dmg` on GitHub Actions.
+- **GitHub Actions 自动双端打包**：将仓库内置模板 [`docs/release-desktop.yml.example`](./docs/release-desktop.yml.example) 复制到 `.github/workflows/release-desktop.yml`，之后推送版本标签（如 `git tag v1.0.0 && git push origin v1.0.0`）即可在云端自动编译并发布 Windows `.exe` 与 macOS `.dmg`。
 
 ---
 
-### Tutorial 2: OBS Studio Transparent Overlay
+### 教程二：接入 OBS Studio 原生透明源
 
-1. Start Studio (`npm run dev`), turn on **面捕 (Webcam)** or **麦克风音捕 (Mic)** if desired.
-2. Click **主播浮窗** → **复制 OBS 透明源** (`http://localhost:5173/?overlay=1&bg=transparent`).
-3. In OBS Studio, add a **Browser Source**, paste the URL, set Width `864` × Height `1152`, and leave custom CSS empty — the background is natively alpha-transparent and mirrors your Studio mocap live.
-
----
-
-### Tutorial 3: Creating Your Own Live2D Character with Nano Banana 3
-
-1. Click **API** (top-right) and enter your official Google Gemini API Key.
-2. Click **+ 拆件** (top-left).
-3. Either:
-   - **Upload an existing front-facing symmetrical character illustration** (white or solid background works best), or
-   - **Generate a character from a text prompt** directly inside the modal.
-4. Choose **Precision Mode (2K / 1K)** and start decomposition. The server streams each layer live via SSE, performs original-pixel fidelity alignment, splits lower eyelashes, and auto-rigs all landmarks.
-5. Once loaded, export your work anytime via **导入导出** → **导出分层 PSD** or **导出运行包 (.zip)**.
+1. 启动主控制台（`npm run dev`），按需开启面捕或麦克风音捕。
+2. 点击右上角 **主播浮窗** → **复制 OBS 透明源**（链接形如 `http://localhost:5173/?overlay=1&bg=transparent`）。
+3. 在 OBS 中新建 **浏览器源（Browser Source）**，粘贴链接，宽高设为 `864 × 1152`，无需加绿幕滤镜即可获得边缘干净的原生透明通道，并实时同步主控制台的动捕与表情。
 
 ---
 
-### Tutorial 4: Fine-Tuning Hair Alignment (Hair Fit Adjuster)
+### 教程三：用 Nano Banana 3 生成并拆解自己的角色
 
-AI-generated or custom-imported PSD hair layers can occasionally sit 2–5 px off the crown seam:
-1. Click **头发微调** on the bottom command dock.
-2. Select any hair layer chip (`画左双马尾`, `画右双马尾`, `前刘海`, `画左鬓发`, `画右鬓发`, `头顶呆毛`, etc.).
-3. Use the **1 px arrow buttons** (`← ↑ ↓ →`) or the **X / Y / Scale** sliders to snap the layer flush against the head.
-4. Changes persist automatically in `localStorage` and broadcast live to the transparent Desktop Pet.
-
----
-
-### Tutorial 5: Removing or Replacing Default Demo Characters
-
-Before showcasing your own IP or distributing a customized studio:
-1. Click **角色库** (top-left).
-2. Click the **Trash** icon on any built-in demo character to remove it from both the quick-switcher bar and the library (or delete any custom project permanently).
-3. If you ever want the demo characters back, click **恢复已移除** inside the Character Library.
-4. To remove default preset files permanently from disk in your fork, delete `public/presets/re7-pro` and `public/presets/re7-girl` (or replace them with your own `rig.json` + `parts/`).
+1. 点击右上角 **API**，填入官方 Google Gemini API Key。
+2. 点击左上角橙色 **+ 拆件** 按钮。
+3. 上传一张**正面、左右对称、纯色底**的角色立绘（或直接输入提示词生成新立绘）。
+4. 选择 **高精度面部模式（推荐 2K / 1K）** 开始拆件。系统会逐层流式输出，自动执行原画级像素还原、分离静止下睫毛与互斥口型，并完成全部关键点绑定。
+5. 完成后可通过右上角 **导入导出** 导出 **分层 `.psd`** 或 **`.zip` 运行包** 留档分享。
 
 ---
 
-## Project Structure
+### 教程四：用「头发微调」消除 AI 拆件的细微接缝
+
+遇到部分自定义角色的双马尾、刘海或呆毛存在几像素偏位时，无需重新生成：
+1. 点击底部命令栏的 **头发微调** 按钮。
+2. 选中对应头发图层（`画左双马尾`、`画右双马尾`、`前刘海`、`画左鬓发`、`画右鬓发`、`头顶呆毛` 等）。
+3. 使用 **1 px 方向微调键（← ↑ ↓ →）** 或 **水平 / 垂直 / 缩放** 滑块微调至严丝合缝。
+4. 调整结果自动保存在本地浏览器，并实时同步到正在运行的透明桌宠。
+
+---
+
+### 教程五：删除/隐藏默认示例角色与定制自己的开源版本
+
+1. 点击左上角 **角色库**。
+2. 点击任意内置示例角色右侧的 **删除图标**，即可将其从顶栏和角色库中移除（自定义角色则直接永久删除）。
+3. 如需还原默认角色，在角色库顶部点击 **恢复已移除** 即可一键找回。
+4. 如果你打算 Fork 本项目并彻底替换成自己的 IP 角色，可直接删除或替换 `public/presets/re7-pro` 与 `public/presets/re7-girl` 目录下的模型文件。
+
+---
+
+## 目录结构
 
 ```text
 nano-live2d-studio/
-├── desktop/                     # Cross-platform Electron transparent desktop pet
-│   ├── main.cjs                 # Window transparency, Tray menu, global cursor, offline server
-│   └── preload.cjs              # Secure IPC bridge & platform hotkey metadata
-├── docs/images/                 # Showcase screenshots for documentation
-├── public/presets/              # Optional built-in demo characters (re7-pro, re7-girl)
+├── desktop/                     # Windows / macOS 跨平台 Electron 透明桌宠
+│   ├── main.cjs                 # 透明置顶窗口、系统托盘、全局光标、离线静态服务
+│   └── preload.cjs              # 安全 IPC 桥接与跨平台快捷键信息
+├── docs/images/                 # README 展示截图
+├── public/presets/              # 可选内置示例模型（re7-pro、re7-girl）
 ├── server/
-│   ├── index.ts                 # Express API, SSE decomposition, cross-process mocap sync hub
-│   └── nanoBanana.ts            # Official Google Gemini v1beta (NB3 + Gemini 4) pipeline
+│   ├── index.ts                 # Express API、SSE 流式拆件、跨进程单动捕同步总线
+│   └── nanoBanana.ts            # 官方 Google Gemini v1beta (NB3 + Gemini 4) 拆件管线
 ├── src/
 │   ├── components/
-│   │   ├── Live2DStage.tsx      # 60 FPS WebGL2 loop, organic idle/breathing, PiP & desktop drag
-│   │   ├── RightInspector.tsx   # Zero-re-render 60 FPS live telemetry bars, layers, physics
-│   │   ├── HairAdjustPopover.tsx# Per-hair-layer X/Y/scale micro-adjuster
-│   │   ├── MocapPod.tsx         # Collapsible webcam + 468-landmark point-cloud pod
-│   │   ├── HistoryDrawer.tsx    # Character library with built-in delete/restore
-│   │   ├── CreatorModal.tsx     # AI character generation & decomposition wizard
-│   │   └── ApiSettingsModal.tsx # BYOK Gemini API settings
+│   │   ├── Live2DStage.tsx      # WebGL2 60FPS 渲染循环、自然呼吸待机、PiP 与桌宠拖拽
+│   │   ├── RightInspector.tsx   # 零 React 重渲染的 60FPS 实时参数条、图层与物理开关
+│   │   ├── HairAdjustPopover.tsx# 头发贴合微调浮窗（X/Y 1px 微移与局部缩放）
+│   │   ├── MocapPod.tsx         # 可折叠摄像头面捕 + 468 关键点隐私点云舱
+│   │   ├── HistoryDrawer.tsx    # 角色库（内置角色隐藏/恢复 + 自定义角色管理）
+│   │   ├── CreatorModal.tsx     # AI 角色生成与拆件向导
+│   │   └── ApiSettingsModal.tsx # BYOK Gemini API 配置弹窗
 │   ├── engine/
-│   │   ├── webgl2Renderer.ts    # WebGL2 Stencil/Bezier deformation, arm/hair/eye/mouth rig
-│   │   ├── physics.ts           # Multi-segment PendulumChain (hair, arms, eye-jelly, bounce)
-│   │   ├── partPostProcessor.ts # Pixel-fidelity matte, lash & mouth micro-splitting
-│   │   └── presets.ts           # 8 expressions & 5 procedural motions
+│   │   ├── webgl2Renderer.ts    # WebGL2 Stencil/贝塞尔网格形变、双臂/发冠/眼口绑定
+│   │   ├── physics.ts           # 多段阻尼摆锤物理（头发、双臂、瞳孔果冻、弹跳）
+│   │   ├── partPostProcessor.ts # 原画保真迁移、睫毛与口型精细拆层
+│   │   └── presets.ts           # 8 套表情预设与 5 套程序化互动动作
 │   ├── mocap/
-│   │   ├── faceTracker.ts       # MediaPipe 52-ARKit + One-Euro filter + vertical noseY float
-│   │   └── audioLipSync.ts      # Web Audio RMS/formant real-time lip-sync
-│   └── utils/rigArchive.ts      # Layered PSD & ZIP import/export (ag-psd + JSZip)
-└── docs/release-desktop.yml.example # GitHub Actions template for Windows .exe & macOS .dmg builds
+│   │   ├── faceTracker.ts       # MediaPipe 52-ARKit + One-Euro 滤波 + 鼻尖高度 Y 跟随
+│   │   └── audioLipSync.ts      # Web Audio 实时声学口型同步
+│   └── utils/rigArchive.ts      # 分层 PSD / ZIP 导入导出（ag-psd + JSZip）
+└── docs/release-desktop.yml.example # GitHub Actions 双端打包模板（Windows .exe 与 macOS .dmg）
 ```
 
 ---
 
-## FAQ
+## 常见问题
 
-**Q: Do I need a Gemini API key just to try the studio, face tracking, or desktop pet?**
-No. Viewing presets, importing your own `.psd`/`.zip` characters, 52-ARKit webcam tracking, microphone lip-sync, and the Windows/macOS transparent desktop pet all run 100% locally without any API key.
+**Q：没有 Gemini API Key 也能运行吗？**
+可以。预览内置角色、导入自己的 `.psd` / `.zip` 模型、摄像头 52-ARKit 实时面捕、麦克风口型同步、以及 Windows / macOS 透明桌宠全部在本地运行，无需配置任何 Key。
 
-**Q: Why does single-camera sync matter on Windows?**
-Windows DirectShow locks a webcam to one process at a time. Because NanoLive2D Studio runs MediaPipe once inside your browser tab and relays lightweight pose parameters at ~45–60 Hz over a local SSE channel (`/api/sync/stream`) to the Electron desktop pet and OBS Browser Source, you never hit camera conflicts and save ~50% CPU/GPU.
+**Q：同时打开主网页和透明桌宠，摄像头会冲突吗？**
+不会。在主网页开启一次面捕或音捕后，动作数据会通过本地 SSE 同步通道实时推送给桌宠和 OBS 透明源，桌宠端无需再次打开摄像头（Windows 下也能完美双端同步）。
 
-**Q: My transparent desktop pet is locked in click-through mode — how do I move it again?**
-Press `Ctrl + Shift + L` on Windows/Linux or `Cmd + Shift + L` on macOS, or right-click the orange **NanoLive2D** icon in your System Tray / Menu Bar and choose **Unlock Mouse Drag**.
+**Q：开启鼠标穿透后，点不到桌宠怎么解锁？**
+直接按全局快捷键解锁：Windows / Linux 按 `Ctrl + Shift + L`，macOS 按 `⌘ + Shift + L`；也可以右键点击任务栏托盘 / 顶部菜单栏中的橙色图标选择「解锁鼠标拖动」。
 
 ---
 
-## License
+## 开源协议
 
-Released under the [MIT License](./LICENSE).
+本项目基于 [MIT License](./LICENSE) 开源。

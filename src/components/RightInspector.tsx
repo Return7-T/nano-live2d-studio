@@ -21,6 +21,7 @@ import type {
   ViewerSettings,
 } from '../types/rig';
 import { DEFAULT_RIG_PARAMS } from '../engine/presets';
+import { getPartDisplayName, useI18n } from '../i18n';
 
 interface RightInspectorProps {
   darkUi: boolean;
@@ -47,6 +48,7 @@ type InspectorTab = 'params' | 'layers' | 'physics';
 interface ParamTrackDef {
   key: keyof RigParams;
   label: string;
+  labelEn: string;
   min: number;
   max: number;
   step: number;
@@ -56,73 +58,78 @@ interface ParamTrackDef {
 interface PhysMeterDef {
   key: keyof PhysicsOutputs;
   label: string;
+  labelEn: string;
   min: number;
   max: number;
 }
 
-const PARAM_GROUPS: Array<{ id: string; title: string; items: ParamTrackDef[] }> = [
+const PARAM_GROUPS: Array<{ id: string; title: string; titleEn: string; items: ParamTrackDef[] }> = [
   {
     id: 'head',
     title: '头部 3D 姿态',
+    titleEn: 'Head 3D Pose',
     items: [
-      { key: 'angleX', label: '左右转 (Yaw)', min: -30, max: 30, step: 0.5, unit: '°' },
-      { key: 'angleY', label: '上下抬 (Pitch)', min: -30, max: 30, step: 0.5, unit: '°' },
-      { key: 'angleZ', label: '歪头倾角 (Roll)', min: -30, max: 30, step: 0.5, unit: '°' },
+      { key: 'angleX', label: '左右转 (Yaw)', labelEn: 'Yaw (X)', min: -30, max: 30, step: 0.5, unit: '°' },
+      { key: 'angleY', label: '上下抬 (Pitch)', labelEn: 'Pitch (Y)', min: -30, max: 30, step: 0.5, unit: '°' },
+      { key: 'angleZ', label: '歪头倾角 (Roll)', labelEn: 'Roll (Z)', min: -30, max: 30, step: 0.5, unit: '°' },
     ],
   },
   {
     id: 'eyes',
     title: '眼部与视线',
+    titleEn: 'Eyes & Gaze',
     items: [
-      { key: 'eyeLOpen', label: '左眼开合', min: 0, max: 1.25, step: 0.01 },
-      { key: 'eyeROpen', label: '右眼开合', min: 0, max: 1.25, step: 0.01 },
-      { key: 'eyeBallX', label: '视线水平 X', min: -1, max: 1, step: 0.02 },
-      { key: 'eyeBallY', label: '视线垂直 Y', min: -1, max: 1, step: 0.02 },
-      { key: 'eyeLSmile', label: '左眼笑弧', min: 0, max: 1, step: 0.01 },
-      { key: 'eyeRSmile', label: '右眼笑弧', min: 0, max: 1, step: 0.01 },
+      { key: 'eyeLOpen', label: '左眼开合', labelEn: 'Left Eye Open', min: 0, max: 1.25, step: 0.01 },
+      { key: 'eyeROpen', label: '右眼开合', labelEn: 'Right Eye Open', min: 0, max: 1.25, step: 0.01 },
+      { key: 'eyeBallX', label: '视线水平 X', labelEn: 'Gaze X', min: -1, max: 1, step: 0.02 },
+      { key: 'eyeBallY', label: '视线垂直 Y', labelEn: 'Gaze Y', min: -1, max: 1, step: 0.02 },
+      { key: 'eyeLSmile', label: '左眼笑弧', labelEn: 'Left Eye Smile', min: 0, max: 1, step: 0.01 },
+      { key: 'eyeRSmile', label: '右眼笑弧', labelEn: 'Right Eye Smile', min: 0, max: 1, step: 0.01 },
     ],
   },
   {
     id: 'face',
     title: '眉眼微表情与双颊',
+    titleEn: 'Brows, Mouth & Cheeks',
     items: [
-      { key: 'browLY', label: '左眉高度', min: -1, max: 1, step: 0.02 },
-      { key: 'browRY', label: '右眉高度', min: -1, max: 1, step: 0.02 },
-      { key: 'mouthOpenY', label: '张口幅度', min: 0, max: 1, step: 0.01 },
-      { key: 'mouthForm', label: '嘴角微笑', min: -1, max: 1, step: 0.02 },
-      { key: 'cheekPuff', label: '鼓腮变形', min: 0, max: 1, step: 0.02 },
-      { key: 'cheekBlush', label: '脸颊红晕', min: 0, max: 1, step: 0.02 },
+      { key: 'browLY', label: '左眉高度', labelEn: 'Left Brow Y', min: -1, max: 1, step: 0.02 },
+      { key: 'browRY', label: '右眉高度', labelEn: 'Right Brow Y', min: -1, max: 1, step: 0.02 },
+      { key: 'mouthOpenY', label: '张口幅度', labelEn: 'Mouth Open', min: 0, max: 1, step: 0.01 },
+      { key: 'mouthForm', label: '嘴角微笑', labelEn: 'Mouth Smile', min: -1, max: 1, step: 0.02 },
+      { key: 'cheekPuff', label: '鼓腮变形', labelEn: 'Cheek Puff', min: 0, max: 1, step: 0.02 },
+      { key: 'cheekBlush', label: '脸颊红晕', labelEn: 'Cheek Blush', min: 0, max: 1, step: 0.02 },
     ],
   },
   {
     id: 'body',
     title: '身体与胸廓呼吸',
+    titleEn: 'Body, Arms & Breathing',
     items: [
-      { key: 'bodyAngleX', label: '身体左右摆', min: -15, max: 15, step: 0.5, unit: '°' },
-      { key: 'bodyAngleY', label: '身体前后仰', min: -10, max: 10, step: 0.5, unit: '°' },
-      { key: 'bodyAngleZ', label: '身体倾角', min: -12, max: 12, step: 0.5, unit: '°' },
-      { key: 'bodyPosY', label: '上下浮动 (Y)', min: -1, max: 1, step: 0.02 },
-      { key: 'armL', label: '左臂摆动', min: -1, max: 1, step: 0.02 },
-      { key: 'armR', label: '右臂摆动', min: -1, max: 1, step: 0.02 },
-      { key: 'breath', label: '胸廓呼吸', min: 0, max: 1, step: 0.01 },
+      { key: 'bodyAngleX', label: '身体左右摆', labelEn: 'Body Yaw X', min: -15, max: 15, step: 0.5, unit: '°' },
+      { key: 'bodyAngleY', label: '身体前后仰', labelEn: 'Body Pitch Y', min: -10, max: 10, step: 0.5, unit: '°' },
+      { key: 'bodyAngleZ', label: '身体倾角', labelEn: 'Body Roll Z', min: -12, max: 12, step: 0.5, unit: '°' },
+      { key: 'bodyPosY', label: '上下浮动 (Y)', labelEn: 'Vertical Float Y', min: -1, max: 1, step: 0.02 },
+      { key: 'armL', label: '左臂摆动', labelEn: 'Left Arm Sway', min: -1, max: 1, step: 0.02 },
+      { key: 'armR', label: '右臂摆动', labelEn: 'Right Arm Sway', min: -1, max: 1, step: 0.02 },
+      { key: 'breath', label: '胸廓呼吸', labelEn: 'Breathing', min: 0, max: 1, step: 0.01 },
     ],
   },
 ];
 
 const PHYS_METERS: PhysMeterDef[] = [
-  { key: 'hairFront', label: '前发摆动', min: -1, max: 1 },
-  { key: 'twinTailL2', label: '左双马尾惯性', min: -1, max: 1 },
-  { key: 'twinTailR2', label: '右双马尾惯性', min: -1, max: 1 },
-  { key: 'ahoge', label: '呆毛弹性', min: -1, max: 1 },
-  { key: 'eyeJellyX', label: '瞳孔果冻', min: -0.8, max: 0.8 },
+  { key: 'hairFront', label: '前发摆动', labelEn: 'Front Bangs', min: -1, max: 1 },
+  { key: 'twinTailL2', label: '左双马尾惯性', labelEn: 'Left Twin-Tail', min: -1, max: 1 },
+  { key: 'twinTailR2', label: '右双马尾惯性', labelEn: 'Right Twin-Tail', min: -1, max: 1 },
+  { key: 'ahoge', label: '呆毛弹性', labelEn: 'Ahoge Spring', min: -1, max: 1 },
+  { key: 'eyeJellyX', label: '瞳孔果冻', labelEn: 'Eye Jelly', min: -0.8, max: 0.8 },
 ];
 
-const GROUP_FILTERS: Array<{ id: 'all' | PartGroup; label: string }> = [
-  { id: 'all', label: '全部' },
-  { id: 'face', label: '面部' },
-  { id: 'head', label: '头耳' },
-  { id: 'hair', label: '头发' },
-  { id: 'body', label: '身体' },
+const GROUP_FILTERS: Array<{ id: 'all' | PartGroup; label: string; labelEn: string }> = [
+  { id: 'all', label: '全部', labelEn: 'All' },
+  { id: 'face', label: '面部', labelEn: 'Face' },
+  { id: 'head', label: '头耳', labelEn: 'Head' },
+  { id: 'hair', label: '头发', labelEn: 'Hair' },
+  { id: 'body', label: '身体', labelEn: 'Body' },
 ];
 
 interface TrackDomRefs {
@@ -179,6 +186,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   onHighlightPart,
   onRegeneratePart,
 }) => {
+  const { locale, isEn, tr } = useI18n();
   const [tab, setTab] = useState<InspectorTab>('params');
   const [layerFilter, setLayerFilter] = useState<'all' | PartGroup>('all');
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
@@ -258,9 +266,9 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           }`}
         >
           {[
-            { id: 'params' as const, label: '实时参数', icon: SlidersHorizontal },
-            { id: 'layers' as const, label: `图层 ${model.parts.length}`, icon: Stack },
-            { id: 'physics' as const, label: '物理', icon: Wind },
+            { id: 'params' as const, label: tr('实时参数', 'Params'), icon: SlidersHorizontal },
+            { id: 'layers' as const, label: `${tr('图层', 'Layers')} ${model.parts.length}`, icon: Stack },
+            { id: 'physics' as const, label: tr('物理', 'Physics'), icon: Wind },
           ].map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -289,7 +297,9 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
       {tab === 'params' && (
         <div className="flex-1 overflow-y-auto studio-scroll px-3 py-2.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className={`text-[10.5px] ${subCls}`}>随动作实时联动 · 拖拽覆盖 / 双击归零</span>
+            <span className={`text-[10.5px] ${subCls}`}>
+              {tr('随动作实时联动 · 拖拽覆盖 / 双击归零', 'Live 60FPS · Drag override / Dbl-click reset')}
+            </span>
             <button
               type="button"
               onClick={onResetParams}
@@ -300,7 +310,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               }`}
             >
               <ArrowCounterClockwise className="w-3 h-3" />
-              重置
+              {tr('重置', 'Reset')}
             </button>
           </div>
 
@@ -313,7 +323,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                   onClick={() => setOpenGroups((g) => ({ ...g, [group.id]: !isOpen }))}
                   className="w-full flex items-center justify-between py-0.5 text-[11.5px] font-semibold cursor-pointer"
                 >
-                  <span>{group.title}</span>
+                  <span>{isEn ? group.titleEn : group.title}</span>
                   {isOpen ? (
                     <CaretDown className={`w-3.5 h-3.5 ${subCls}`} />
                   ) : (
@@ -326,6 +336,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     {group.items.map((item) => {
                       const isBipolar = item.min < 0 && item.max > 0;
                       const zeroPct = isBipolar ? ((0 - item.min) / (item.max - item.min)) * 100 : 0;
+                      const displayLabel = isEn ? item.labelEn : item.label;
                       return (
                         <div
                           key={item.key}
@@ -333,7 +344,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                           onDoubleClick={() => onParamChange(item.key, DEFAULT_RIG_PARAMS[item.key])}
                         >
                           <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className={darkUi ? 'text-zinc-300' : 'text-zinc-700'}>{item.label}</span>
+                            <span className={darkUi ? 'text-zinc-300' : 'text-zinc-700'}>{displayLabel}</span>
                             <span
                               ref={registerParamRef(item.key, 'value')}
                               className="font-mono-num text-[10.5px] font-semibold text-orange-600 dark:text-orange-400"
@@ -345,7 +356,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                           {/* Interactive 60 FPS live telemetry bar */}
                           <div
                             role="slider"
-                            aria-label={item.label}
+                            aria-label={displayLabel}
                             aria-valuemin={item.min}
                             aria-valuemax={item.max}
                             aria-valuenow={params[item.key]}
@@ -407,7 +418,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
               onClick={() => setOpenGroups((g) => ({ ...g, physLive: !(g.physLive ?? true) }))}
               className="w-full flex items-center justify-between py-0.5 text-[11.5px] font-semibold cursor-pointer"
             >
-              <span>物理惯性实时遥测</span>
+              <span>{tr('物理惯性实时遥测', 'Live Physics Telemetry')}</span>
               {(openGroups.physLive ?? true) ? (
                 <CaretDown className={`w-3.5 h-3.5 ${subCls}`} />
               ) : (
@@ -419,7 +430,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 {PHYS_METERS.map((m) => (
                   <div key={m.key} className="select-none">
                     <div className="flex items-center justify-between text-[10.5px] mb-1">
-                      <span className={subCls}>{m.label}</span>
+                      <span className={subCls}>{isEn ? m.labelEn : m.label}</span>
                       <span
                         ref={registerPhysRef(m.key, 'value')}
                         className={`font-mono-num text-[10px] ${subCls}`}
@@ -464,7 +475,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     : 'bg-zinc-900/5 text-zinc-600 hover:bg-zinc-900/10'
                 }`}
               >
-                {f.label}
+                {isEn ? f.labelEn : f.label}
               </button>
             ))}
           </div>
@@ -472,6 +483,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
           <div className="flex-1 overflow-y-auto studio-scroll p-2.5 space-y-1.5">
             {sortedParts.map((part) => {
               const isHi = highlightedPartId === part.id;
+              const partName = getPartDisplayName(part.role, part.name, locale);
               return (
                 <div
                   key={part.id}
@@ -485,18 +497,18 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 >
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg checker-thumb border border-zinc-500/15 overflow-hidden shrink-0 flex items-center justify-center">
-                      <img src={part.imageUrl} alt={part.name} className="w-full h-full object-contain" />
+                      <img src={part.imageUrl} alt={partName} className="w-full h-full object-contain" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-semibold truncate">{part.name}</div>
+                      <div className="text-[11px] font-semibold truncate">{partName}</div>
                       <div className={`text-[9.5px] font-mono-num ${subCls}`}>
                         Z{part.zIndex} · {Math.round(part.bounds.w)}×{Math.round(part.bounds.h)}
-                        {part.clipBy ? ' · 蒙版' : ''}
+                        {part.clipBy ? tr(' · 蒙版', ' · Mask') : ''}
                       </div>
                     </div>
                     <button
                       type="button"
-                      title={part.visible ? '隐藏图层' : '显示图层'}
+                      title={part.visible ? tr('隐藏图层', 'Hide Layer') : tr('显示图层', 'Show Layer')}
                       onClick={() => onTogglePartVisible(part.id)}
                       className={`p-1 rounded-lg cursor-pointer ${
                         part.visible
@@ -522,7 +534,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     />
                     <button
                       type="button"
-                      title="上移图层"
+                      title={tr('上移图层', 'Move Layer Up')}
                       onClick={() => onMovePartZ(part.id, 'up')}
                       className={`p-1 rounded-lg border cursor-pointer ${
                         darkUi ? 'border-white/10 hover:bg-white/10' : 'border-zinc-900/10 hover:bg-zinc-900/6'
@@ -532,7 +544,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     </button>
                     <button
                       type="button"
-                      title="下移图层"
+                      title={tr('下移图层', 'Move Layer Down')}
                       onClick={() => onMovePartZ(part.id, 'down')}
                       className={`p-1 rounded-lg border cursor-pointer ${
                         darkUi ? 'border-white/10 hover:bg-white/10' : 'border-zinc-900/10 hover:bg-zinc-900/6'
@@ -543,7 +555,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     {hasApiKey && model.sourceImageUrl && (
                       <button
                         type="button"
-                        title="用 Nano Banana 3 单件重绘此层"
+                        title={tr('用 Nano Banana 3 单件重绘此层', 'Regenerate layer with Nano Banana 3')}
                         onClick={() => onRegeneratePart(part)}
                         className="p-1 rounded-lg border border-orange-500/35 text-orange-600 dark:text-orange-400 hover:bg-orange-500/12 cursor-pointer"
                       >
@@ -563,11 +575,11 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
         <div className="flex-1 overflow-y-auto studio-scroll p-3 space-y-3">
           <div className="space-y-1.5">
             {[
-              { key: 'physicsEnabled' as const, label: '多段摆锤与果冻物理' },
-              { key: 'autoBreath' as const, label: '有机待机呼吸与微摆' },
-              { key: 'autoBlink' as const, label: '自然不对称自动眨眼' },
-              { key: 'bangsShadow' as const, label: '刘海动态投影 (Stencil)' },
-              { key: 'eyeThroughBangs' as const, label: '透刘海眉眼叠层' },
+              { key: 'physicsEnabled' as const, label: tr('多段摆锤与果冻物理', 'Pendulum & Eye-Jelly Physics') },
+              { key: 'autoBreath' as const, label: tr('有机待机呼吸与微摆', 'Organic Idle & Breathing') },
+              { key: 'autoBlink' as const, label: tr('自然不对称自动眨眼', 'Natural Auto-Blink') },
+              { key: 'bangsShadow' as const, label: tr('刘海动态投影 (Stencil)', 'Bangs Cast Shadow (Stencil)') },
+              { key: 'eyeThroughBangs' as const, label: tr('透刘海眉眼叠层', 'Eyes Through Bangs Overlay') },
             ].map((item) => {
               const on = settings[item.key];
               return (
@@ -592,11 +604,11 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
 
           <div className={`pt-3 border-t ${dividerCls} space-y-3`}>
             {[
-              { key: 'physicsStrength' as const, label: '物理惯性强度', min: 0, max: 2, step: 0.05 },
-              { key: 'hairStiffness' as const, label: '发丝回弹刚度', min: 0.4, max: 1.8, step: 0.05 },
-              { key: 'airDamping' as const, label: '空气阻尼系数', min: 0.4, max: 1.5, step: 0.05 },
-              { key: 'eyeJellyStrength' as const, label: '瞳孔高光果冻感', min: 0, max: 2, step: 0.05 },
-              { key: 'wind' as const, label: '棚内风力', min: 0, max: 2, step: 0.05 },
+              { key: 'physicsStrength' as const, label: tr('物理惯性强度', 'Physics Strength'), min: 0, max: 2, step: 0.05 },
+              { key: 'hairStiffness' as const, label: tr('发丝回弹刚度', 'Hair Stiffness'), min: 0.4, max: 1.8, step: 0.05 },
+              { key: 'airDamping' as const, label: tr('空气阻尼系数', 'Air Damping'), min: 0.4, max: 1.5, step: 0.05 },
+              { key: 'eyeJellyStrength' as const, label: tr('瞳孔高光果冻感', 'Eye-Jelly Recoil'), min: 0, max: 2, step: 0.05 },
+              { key: 'wind' as const, label: tr('棚内风力', 'Studio Wind'), min: 0, max: 2, step: 0.05 },
             ].map((s) => (
               <div key={s.key}>
                 <div className="flex items-center justify-between text-[11px] mb-1">

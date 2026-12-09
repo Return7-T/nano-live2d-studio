@@ -1,6 +1,7 @@
 import React from 'react';
 import { History, RotateCcw, Sparkles, Trash2, X } from 'lucide-react';
 import type { AvatarModel, HistoryRecordMeta } from '../types/rig';
+import { useI18n } from '../i18n';
 
 interface HistoryDrawerProps {
   open: boolean;
@@ -31,6 +32,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   onSelectRecord,
   onDeleteRecord,
 }) => {
+  const { tr } = useI18n();
   if (!open) return null;
 
   const drawerCls = darkUi
@@ -51,7 +53,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
         <div className={`px-5 py-4 border-b flex items-center justify-between ${borderCls}`}>
           <div className="flex items-center gap-2">
             <History className="w-4 h-4 text-orange-600" />
-            <h3 className="text-sm font-bold">角色库（示例模型 &amp; 自定义工程）</h3>
+            <h3 className="text-sm font-bold">{tr('角色库（示例模型 & 自定义工程）', 'Character Library (Samples & Projects)')}</h3>
           </div>
           <button
             type="button"
@@ -67,7 +69,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
         <div className="flex-1 overflow-y-auto studio-scroll p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className={`text-[11px] font-semibold ${subCls}`}>
-              内置示例角色 ({builtInPresets.length})
+              {tr('内置示例角色', 'Built-in Demo Avatars')} ({builtInPresets.length})
             </div>
             {hiddenBuiltInCount > 0 && (
               <button
@@ -76,7 +78,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10.5px] font-semibold text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
-                恢复已移除 ({hiddenBuiltInCount})
+                {tr('恢复已移除', 'Restore Hidden')} ({hiddenBuiltInCount})
               </button>
             )}
           </div>
@@ -97,7 +99,11 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold truncate">{preset.name}</span>
+                    <span className="text-xs font-bold truncate">
+                      {preset.id.includes('pro')
+                        ? tr(preset.name, 'Re7 · 07 Girl (Painterly v3)')
+                        : tr(preset.name, 'Re7 · 07 Girl (Cel Edition)')}
+                    </span>
                     <span
                       className={`rounded px-1.5 py-0.2 text-[9.5px] font-semibold shrink-0 ${
                         idx === 0
@@ -107,16 +113,16 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                           : 'bg-slate-200 text-slate-700'
                       }`}
                     >
-                      {preset.id.includes('pro') ? '厚涂示例' : '赛璐璐示例'}
+                      {preset.id.includes('pro') ? tr('厚涂示例', 'Painterly') : tr('赛璐璐示例', 'Cel')}
                     </span>
                   </div>
                   <p className={`text-[11px] mt-0.5 font-mono-num ${subCls}`}>
-                    {preset.parts.length} 层 · NB3 v1beta 实拆
+                    {preset.parts.length} {tr('层 · NB3 v1beta 实拆', 'layers · NB3 v1beta')}
                   </p>
                 </div>
                 <button
                   type="button"
-                  title="从工作台与角色库移除此默认角色（可随时恢复）"
+                  title={tr('从工作台与角色库移除此默认角色（可随时恢复）', 'Remove default demo avatar (restorable anytime)')}
                   onClick={(e) => {
                     e.stopPropagation();
                     onHideBuiltIn(preset.id);
@@ -133,12 +139,17 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
             ))
           ) : (
             <div className={`rounded-xl border border-dashed p-4 text-center text-[11px] ${borderCls} ${subCls}`}>
-              已移除全部默认示例角色，可点击上方「恢复已移除」还原，或直接导入/拆解自己的角色。
+              {tr(
+                '已移除全部默认示例角色，可点击上方「恢复已移除」还原，或直接导入/拆解自己的角色。',
+                'All demo avatars removed. Click Restore Hidden above, or create/import your own character.'
+              )}
             </div>
           )}
 
           <div className={`pt-2 border-t space-y-2 ${borderCls}`}>
-            <div className={`text-[11px] font-semibold ${subCls}`}>自定义角色 ({records.length})</div>
+            <div className={`text-[11px] font-semibold ${subCls}`}>
+              {tr('自定义角色', 'Custom Avatars')} ({records.length})
+            </div>
             {records.length > 0 ? (
               records.map((rec) => (
                 <div
@@ -154,12 +165,12 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-bold truncate">{rec.name}</div>
                     <div className={`text-[10.5px] mt-0.5 font-mono-num ${subCls}`}>
-                      {rec.partCount} 层 · {(rec.sizeBytes / 1024 / 1024).toFixed(1)} MB
+                      {rec.partCount} {tr('层', 'layers')} · {(rec.sizeBytes / 1024 / 1024).toFixed(1)} MB
                     </div>
                   </div>
                   <button
                     type="button"
-                    title="永久删除此自定义角色"
+                    title={tr('永久删除此自定义角色', 'Permanently delete custom avatar')}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDeleteRecord(rec.id);
@@ -177,7 +188,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
             ) : (
               <div className={`rounded-xl border border-dashed p-6 text-center text-xs ${borderCls} ${subCls}`}>
                 <Sparkles className="w-6 h-6 mx-auto mb-1.5 opacity-50" />
-                新拆解或导入的 PSD / ZIP 角色会自动保存在这里
+                {tr('新拆解或导入的 PSD / ZIP 角色会自动保存在这里', 'Newly decomposed or imported PSD / ZIP avatars are saved here')}
               </div>
             )}
           </div>

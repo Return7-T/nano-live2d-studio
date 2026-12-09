@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { RigPart } from '../types/rig';
+import { useI18n } from '../i18n';
 
 export interface PartTransformPatch {
   offsetX?: number;
@@ -28,14 +29,14 @@ interface HairAdjustPopoverProps {
   onResetAllHair: () => void;
 }
 
-const SHORT_HAIR_NAME: Record<string, string> = {
-  twin_tail_r: '画左双马尾',
-  twin_tail_l: '画右双马尾',
-  front_hair: '前刘海',
-  hair_side_r: '画左鬓发',
-  hair_side_l: '画右鬓发',
-  ahoge: '头顶呆毛',
-  back_hair: '后发层',
+const SHORT_HAIR_NAME: Record<string, { zh: string; en: string }> = {
+  twin_tail_r: { zh: '画左双马尾', en: 'Twin-Tail (L)' },
+  twin_tail_l: { zh: '画右双马尾', en: 'Twin-Tail (R)' },
+  front_hair: { zh: '前刘海', en: 'Front Bangs' },
+  hair_side_r: { zh: '画左鬓发', en: 'Side Hair (L)' },
+  hair_side_l: { zh: '画右鬓发', en: 'Side Hair (R)' },
+  ahoge: { zh: '头顶呆毛', en: 'Ahoge' },
+  back_hair: { zh: '后发层', en: 'Back Hair' },
 };
 
 export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
@@ -48,8 +49,13 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
   onResetPart,
   onResetAllHair,
 }) => {
+  const { isEn, tr } = useI18n();
   const prefersReduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string>('');
+  const getHairName = (p: RigPart) => {
+    const entry = SHORT_HAIR_NAME[p.role];
+    return entry ? (isEn ? entry.en : entry.zh) : p.name;
+  };
 
   useEffect(() => {
     if (!open) {
@@ -97,17 +103,17 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
           <div className={`px-3.5 py-2.5 border-b flex items-center justify-between ${dividerCls}`}>
             <div className="flex items-center gap-1.5">
               <Scissors className="w-4 h-4 text-orange-600" weight="fill" />
-              <span className="text-xs font-bold">头发贴合微调</span>
+              <span className="text-xs font-bold">{tr('头发贴合微调', 'Hair Fit Adjuster')}</span>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={onResetAllHair}
-                title="复位全部头发微调"
+                title={tr('复位全部头发微调', 'Reset all hair offsets')}
                 className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-medium cursor-pointer ${btnCls}`}
               >
                 <ArrowCounterClockwise className="w-3 h-3" />
-                全部归零
+                {tr('全部归零', 'Reset All')}
               </button>
               <button
                 type="button"
@@ -143,7 +149,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                         : 'bg-zinc-900/5 text-zinc-700 hover:bg-zinc-900/10'
                     }`}
                   >
-                    {SHORT_HAIR_NAME[part.role] || part.name}
+                    {getHairName(part)}
                     {isModified && (
                       <span
                         className={`ml-1 inline-block w-1.5 h-1.5 rounded-full align-middle ${
@@ -161,7 +167,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                 {/* 1px Precision D-Pad */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="text-[11px]">
-                    <div className="font-semibold">{SHORT_HAIR_NAME[activePart.role] || activePart.name}</div>
+                    <div className="font-semibold">{getHairName(activePart)}</div>
                     <div className={`text-[10px] font-mono-num mt-0.5 ${subCls}`}>
                       X {ox >= 0 ? `+${ox.toFixed(1)}` : ox.toFixed(1)}px · Y{' '}
                       {oy >= 0 ? `+${oy.toFixed(1)}` : oy.toFixed(1)}px
@@ -171,7 +177,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                     <button
                       type="button"
                       onClick={() => nudge(-1, 0)}
-                      title="左移 1px"
+                      title={tr('左移 1px', 'Nudge Left 1px')}
                       className={`p-1.5 rounded-lg border cursor-pointer active:scale-95 ${btnCls}`}
                     >
                       <ArrowLeft className="w-3 h-3" />
@@ -179,7 +185,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                     <button
                       type="button"
                       onClick={() => nudge(0, -1)}
-                      title="上移 1px"
+                      title={tr('上移 1px', 'Nudge Up 1px')}
                       className={`p-1.5 rounded-lg border cursor-pointer active:scale-95 ${btnCls}`}
                     >
                       <ArrowUp className="w-3 h-3" />
@@ -187,7 +193,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                     <button
                       type="button"
                       onClick={() => nudge(0, 1)}
-                      title="下移 1px"
+                      title={tr('下移 1px', 'Nudge Down 1px')}
                       className={`p-1.5 rounded-lg border cursor-pointer active:scale-95 ${btnCls}`}
                     >
                       <ArrowDown className="w-3 h-3" />
@@ -195,7 +201,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                     <button
                       type="button"
                       onClick={() => nudge(1, 0)}
-                      title="右移 1px"
+                      title={tr('右移 1px', 'Nudge Right 1px')}
                       className={`p-1.5 rounded-lg border cursor-pointer active:scale-95 ${btnCls}`}
                     >
                       <ArrowRight className="w-3 h-3" />
@@ -207,7 +213,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                 <div className="space-y-2.5">
                   <div>
                     <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span>水平贴合 (X)</span>
+                      <span>{tr('水平贴合 (X)', 'Horizontal Offset (X)')}</span>
                       <span className="font-mono-num text-[10.5px] font-semibold text-orange-600 dark:text-orange-400">
                         {ox >= 0 ? `+${ox.toFixed(1)}` : ox.toFixed(1)} px
                       </span>
@@ -225,7 +231,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
 
                   <div>
                     <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span>垂直贴合 (Y)</span>
+                      <span>{tr('垂直贴合 (Y)', 'Vertical Offset (Y)')}</span>
                       <span className="font-mono-num text-[10.5px] font-semibold text-orange-600 dark:text-orange-400">
                         {oy >= 0 ? `+${oy.toFixed(1)}` : oy.toFixed(1)} px
                       </span>
@@ -243,7 +249,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
 
                   <div>
                     <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span>局部缩放</span>
+                      <span>{tr('局部缩放', 'Local Scale')}</span>
                       <span className="font-mono-num text-[10.5px] font-semibold text-orange-600 dark:text-orange-400">
                         {Math.round(sc * 100)}%
                       </span>
@@ -261,18 +267,22 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
-                  <span className={`text-[10px] ${subCls}`}>自动保存在本地并实时同步至桌宠</span>
+                  <span className={`text-[10px] ${subCls}`}>
+                    {tr('自动保存在本地并实时同步至桌宠', 'Auto-saved locally & synced to desktop pet')}
+                  </span>
                   <button
                     type="button"
                     onClick={() => onResetPart(activePart.id)}
-                    className={`rounded-lg border px-2 py-1 text-[10.5px] font-medium cursor-pointer ${btnCls}`}
+                    className={`rounded-lg border px-2 py-1 text-[10.5px] font-medium cursor-pointer whitespace-nowrap shrink-0 ${btnCls}`}
                   >
-                    重置此层
+                    {tr('重置此层', 'Reset Layer')}
                   </button>
                 </div>
               </div>
             ) : (
-              <div className={`text-xs py-4 text-center ${subCls}`}>当前角色没有可微调的独立头发图层</div>
+              <div className={`text-xs py-4 text-center ${subCls}`}>
+                {tr('当前角色没有可微调的独立头发图层', 'No separate hair layers available on this model')}
+              </div>
             )}
           </div>
         </motion.div>

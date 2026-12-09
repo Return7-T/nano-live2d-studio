@@ -9,6 +9,7 @@ import {
   DownloadSimple,
   FileCode,
   FolderOpen,
+  Globe,
   GridFour,
   Key,
   LockSimple,
@@ -72,6 +73,7 @@ import {
 } from './services/historyStorage';
 import { exportLayeredPsd, exportRigBundleZip, importAvatarFile } from './utils/rigArchive';
 import { postProcessDecomposedParts } from './engine/partPostProcessor';
+import { EXPR_LABELS, MOTION_LABELS, useI18n } from './i18n';
 
 interface NanoDesktopBridge {
   isDesktop: boolean;
@@ -152,23 +154,12 @@ declare global {
   }
 }
 
-const BG_ORDER: Array<{ id: StageBackground; label: string }> = [
-  { id: 'studio', label: '浅灰棚' },
-  { id: 'dark', label: '暗夜棚' },
-  { id: 'transparent', label: '透明' },
-  { id: 'chroma', label: '绿幕' },
+const BG_ORDER: Array<{ id: StageBackground; label: string; labelEn: string }> = [
+  { id: 'studio', label: '浅灰棚', labelEn: 'Light' },
+  { id: 'dark', label: '暗夜棚', labelEn: 'Dark' },
+  { id: 'transparent', label: '透明', labelEn: 'Alpha' },
+  { id: 'chroma', label: '绿幕', labelEn: 'Chroma' },
 ];
-
-const SHORT_EXPR_LABELS: Record<ExpressionId, string> = {
-  normal: '默认',
-  happy: '开心',
-  tsun: '傲娇',
-  wink: '眨眼',
-  surprised: '惊喜',
-  shy_puff: '害羞',
-  sleepy: '困倦',
-  smirk: '坏笑',
-};
 
 const EMPTY_MODEL: AvatarModel = {
   id: 'loading',
@@ -203,6 +194,7 @@ const EMPTY_MODEL: AvatarModel = {
 };
 
 export default function App() {
+  const { locale, isEn, toggleLocale, tr } = useI18n();
   const prefersReduced = useReducedMotion();
   const [builtInPresets, setBuiltInPresets] = useState<AvatarModel[]>([]);
   const [hiddenPresetIds, setHiddenPresetIds] = useState<string[]>(() => loadHiddenPresetIds());
@@ -334,7 +326,11 @@ export default function App() {
     const hotkey = bridge.shortcutLabel || '⌘⇧L';
     const offLock = bridge.onClickThroughChanged((locked) => {
       setDesktopClickThrough(locked);
-      showToast(locked ? `已开启鼠标穿透（按 ${hotkey} 解锁拖动）` : '已解锁拖动与缩放');
+      showToast(
+        locked
+          ? tr(`已开启鼠标穿透（按 ${hotkey} 解锁拖动）`, `Click-through locked (press ${hotkey} to unlock)`)
+          : tr('已解锁拖动与缩放', 'Drag & resize unlocked')
+      );
     });
     return () => {
       offCursor();
@@ -563,7 +559,7 @@ export default function App() {
       tracker.stop();
       setTelemetry((t) => ({ ...t, active: false, loading: false, faceDetected: false, error: undefined }));
       setSettings((s) => (s.trackingMode === 'webcam' ? { ...s, trackingMode: 'cursor' } : s));
-      showToast('已关闭摄像头面捕');
+      showToast(tr('已关闭摄像头面捕', 'Webcam face tracking stopped'));
       return;
     }
 
@@ -574,7 +570,7 @@ export default function App() {
       await tracker.start(videoRef.current);
       setSettings((s) => ({ ...s, trackingMode: 'webcam' }));
       setTelemetry((t) => ({ ...t, active: true, loading: false, error: undefined }));
-      showToast('本地 MediaPipe 52-ARKit 面捕已开启');
+      showToast(tr('本地 MediaPipe 52-ARKit 面捕已开启', 'Local MediaPipe 52-ARKit tracking active'));
     } catch (err: any) {
       setTelemetry((t) => ({
         ...t,
@@ -590,13 +586,13 @@ export default function App() {
     if (audio.isRunning()) {
       audio.stop();
       setMocapSettings((m) => ({ ...m, audioLipSync: false }));
-      showToast('已关闭麦克风音捕');
+      showToast(tr('已关闭麦克风音捕', 'Microphone lip-sync stopped'));
       return;
     }
     try {
       await audio.start();
       setMocapSettings((m) => ({ ...m, audioLipSync: true }));
-      showToast('麦克风实时音捕已开启');
+      showToast(tr('麦克风实时音捕已开启', 'Real-time microphone lip-sync active'));
     } catch (err: any) {
       showToast(err?.message || '无法开启麦克风');
     }
@@ -638,7 +634,7 @@ export default function App() {
     setActiveExpression('normal');
     setActiveMotion(null);
     setParams({ ...DEFAULT_RIG_PARAMS });
-    showToast('全部参数已归零');
+    showToast(tr('全部参数已归零', 'All parameters reset'));
   }, [showToast]);
 
   const visibleBuiltInPresets = builtInPresets.filter((p) => !hiddenPresetIds.includes(p.id));
@@ -655,7 +651,7 @@ export default function App() {
       setActiveModelId(preset.id);
       setParams({ ...DEFAULT_RIG_PARAMS });
       setActiveExpression('normal');
-      showToast(`已切换至 ${preset.name}`);
+      showToast(tr(`已切换至 ${preset.name}`, `Switched to ${preset.id.includes('pro') ? 'Painterly v3' : 'Cel Edition'}`));
     },
     [showToast]
   );
@@ -687,7 +683,7 @@ export default function App() {
           setNoModelAvailable(true);
         }
       }
-      showToast('已移除该默认示例角色（可在角色库随时恢复）');
+      showToast(tr('已移除该默认示例角色（可在角色库随时恢复）', 'Demo avatar hidden (restorable in Library)'));
     },
     [hiddenPresetIds, model.id, builtInPresets, historyRecords, showToast]
   );
@@ -700,7 +696,7 @@ export default function App() {
       setActiveModelId(builtInPresets[0].id);
       setNoModelAvailable(false);
     }
-    showToast('已恢复全部默认示例角色');
+    showToast(tr('已恢复全部默认示例角色', 'Default demo avatars restored'));
   }, [noModelAvailable, builtInPresets, showToast]);
 
   const handlePatchHairPart = useCallback(
@@ -752,7 +748,7 @@ export default function App() {
       pushSyncToServer({ type: 'hair_adjust', modelId: curr.id, patches: {} });
       return { ...curr, parts: nextParts };
     });
-    showToast('全部头发微调已归零');
+    showToast(tr('全部头发微调已归零', 'All hair adjustments reset'));
   }, [pushSyncToServer, showToast]);
 
   const handleModelReady = useCallback(
@@ -833,7 +829,7 @@ export default function App() {
     setIsExporting(true);
     try {
       await exportRigBundleZip(model);
-      showToast('已导出实时运行包 (.zip)');
+      showToast(tr('已导出实时运行包 (.zip)', 'Exported live rig bundle (.zip)'));
     } catch {
       showToast('ZIP 导出失败');
     } finally {
@@ -847,7 +843,7 @@ export default function App() {
     setIsExporting(true);
     try {
       await exportLayeredPsd(model);
-      showToast('已导出标准分层 PSD（支持 PS / Live2D Cubism）');
+      showToast(tr('已导出标准分层 PSD（支持 PS / Live2D Cubism）', 'Exported layered PSD (PS / Live2D Cubism)'));
     } catch (err: any) {
       showToast(err?.message || 'PSD 导出失败');
     } finally {
@@ -862,7 +858,7 @@ export default function App() {
     a.href = dataUrl;
     a.download = `${model.name}_snapshot.png`;
     a.click();
-    showToast('透明 PNG 快照已保存');
+    showToast(tr('透明 PNG 快照已保存', 'Transparent PNG snapshot saved'));
   };
 
   const cycleBackground = () => {
@@ -876,7 +872,7 @@ export default function App() {
       if (desktopRunning) {
         await fetch('/api/desktop/close', { method: 'POST' });
         setDesktopRunning(false);
-        showToast('已关闭桌面透明人物');
+        showToast(tr('已关闭桌面透明人物', 'Desktop pet closed'));
         return;
       }
       const res = await fetch('/api/desktop/launch', {
@@ -890,7 +886,7 @@ export default function App() {
       }
       setDesktopRunning(true);
       setPipMenuOpen(false);
-      showToast(json.message || '已启动无边框真透明桌面人物');
+      showToast(tr(json.message || '已启动无边框真透明桌面人物', 'Transparent desktop pet launched'));
     } catch (err: any) {
       showToast(err?.message || '启动桌面透明人物失败，请在终端运行 npm run desktop');
     }
@@ -900,14 +896,14 @@ export default function App() {
     if (pipActive) {
       await stageRef.current?.stopPresenterPiP();
       setPipActive(false);
-      showToast('已关闭桌面主播浮窗');
+      showToast(tr('已关闭桌面主播浮窗', 'Browser PiP closed'));
       return;
     }
     try {
       await stageRef.current?.startPresenterPiP(pipBg);
       setPipActive(true);
       setPipMenuOpen(false);
-      showToast('桌面置顶主播浮窗已开启（切去其他软件录屏也会持续动）');
+      showToast(tr('桌面置顶主播浮窗已开启（切去其他软件录屏也会持续动）', 'Always-on-top Browser PiP active'));
     } catch (err: any) {
       showToast(err?.message || '开启桌面浮窗失败，请检查浏览器画中画支持');
     }
@@ -917,7 +913,11 @@ export default function App() {
     const url = `${window.location.origin}/?overlay=1&bg=${bg}`;
     try {
       await navigator.clipboard.writeText(url);
-      showToast(bg === 'transparent' ? '已复制 OBS 原生透明源链接' : '已复制绿幕源链接');
+      showToast(
+        bg === 'transparent'
+          ? tr('已复制 OBS 原生透明源链接', 'Copied OBS transparent overlay URL')
+          : tr('已复制绿幕源链接', 'Copied chroma overlay URL')
+      );
     } catch {
       showToast(url);
     }
@@ -929,7 +929,10 @@ export default function App() {
   const subtleBtn = darkUi
     ? 'text-zinc-300 hover:bg-white/10 hover:text-white'
     : 'text-zinc-600 hover:bg-zinc-900/6 hover:text-zinc-900';
-  const currentBgLabel = BG_ORDER.find((b) => b.id === settings.background)?.label || '浅灰棚';
+  const currentBgObj = BG_ORDER.find((b) => b.id === settings.background) || BG_ORDER[0];
+  const currentBgLabel = isEn ? currentBgObj.labelEn : currentBgObj.label;
+  const exprLabel = (id: ExpressionId) => (isEn ? EXPR_LABELS[id].en : EXPR_LABELS[id].zh);
+  const motionLabel = (id: MotionId) => (isEn ? MOTION_LABELS[id].en : MOTION_LABELS[id].zh);
 
   // ZERO-UI PURE TRANSPARENT / CHROMA OVERLAY & CROSS-PLATFORM BORDERLESS DESKTOP AVATAR MODE
   if (isOverlayRoute) {
@@ -982,48 +985,48 @@ export default function App() {
             <div className="rounded-full bg-zinc-950/78 border border-white/15 backdrop-blur-md px-2 py-1 flex items-center gap-1 text-zinc-100 shadow-lg">
               {remoteSyncActive && (
                 <span
-                  title="正同步主网页控制台的实时面捕 / 表情 / 音频口型（单摄像头双端同步）"
+                  title={tr('正同步主网页控制台的实时面捕 / 表情 / 音频口型（单摄像头双端同步）', 'Synced live with Studio webcam / mic / expressions (single-cam sync)')}
                   className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 whitespace-nowrap"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  主站联动
+                  {tr('主站联动', 'Synced')}
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => void handleToggleAudio()}
-                title="开启/关闭本地麦克风说话口型（主站已开音捕时会自动同步）"
+                title={tr('开启/关闭本地麦克风说话口型（主站已开音捕时会自动同步）', 'Toggle local mic lip-sync (auto-synced when Studio mic is active)')}
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
                   mocapSettings.audioLipSync ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
                 }`}
               >
                 <Microphone className="w-3 h-3" weight={mocapSettings.audioLipSync ? 'fill' : 'regular'} />
-                说话
+                {tr('说话', 'Mic')}
               </button>
               <button
                 type="button"
                 onClick={() => void handleToggleWebcam()}
-                title="独立开启摄像头面捕（主站已开面捕时无需重复开启）"
+                title={tr('独立开启摄像头面捕（主站已开面捕时无需重复开启）', 'Toggle standalone webcam tracking (auto-synced from Studio if open)')}
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
                   telemetry.active ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
                 }`}
               >
                 <VideoCamera className="w-3 h-3" weight={telemetry.active ? 'fill' : 'regular'} />
-                面捕
+                {tr('面捕', 'Cam')}
               </button>
               <button
                 type="button"
                 onClick={quickCycleExpr}
-                title="快速切换表情"
+                title={tr('快速切换表情', 'Cycle expression')}
                 className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-medium hover:bg-white/15 cursor-pointer whitespace-nowrap"
               >
                 <Smiley className="w-3 h-3 text-orange-400" />
-                {SHORT_EXPR_LABELS[activeExpression]}
+                {exprLabel(activeExpression)}
               </button>
               <button
                 type="button"
                 onClick={quickSwapAvatar}
-                title="切换内置角色"
+                title={tr('切换内置角色', 'Switch avatar')}
                 className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
               >
                 <Swap className="w-3 h-3" />
@@ -1031,7 +1034,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => window.nanoDesktop?.setClickThrough(true)}
-                title={`锁定鼠标穿透（录屏防误触，按 ${hotkeyLabel} 解锁）`}
+                title={tr(`锁定鼠标穿透（录屏防误触，按 ${hotkeyLabel} 解锁）`, `Lock click-through (press ${hotkeyLabel} to unlock)`)}
                 className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
               >
                 {desktopClickThrough ? <LockSimple className="w-3 h-3 text-orange-400" /> : <LockSimpleOpen className="w-3 h-3" />}
@@ -1039,7 +1042,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => window.nanoDesktop?.closeWindow()}
-                title="关闭桌面人物"
+                title={tr('关闭桌面人物', 'Close desktop pet')}
                 className="p-1.5 rounded-full hover:bg-white/20 text-zinc-300 hover:text-white cursor-pointer"
               >
                 <X className="w-3 h-3" />
@@ -1103,7 +1106,9 @@ export default function App() {
       {modelLoading && (
         <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-zinc-100/90 dark:bg-zinc-950/90 backdrop-blur-sm">
           <SpinnerGap className="w-7 h-7 animate-spin text-orange-600 mb-2" />
-          <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">正在载入高精分层模型...</span>
+          <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+            {tr('正在载入高精分层模型...', 'Loading layered Live2D rig...')}
+          </span>
         </div>
       )}
 
@@ -1113,9 +1118,12 @@ export default function App() {
             <div className="w-11 h-11 mx-auto rounded-xl bg-orange-600/15 text-orange-600 flex items-center justify-center">
               <Sparkle className="w-6 h-6" weight="fill" />
             </div>
-            <div className="text-sm font-bold">当前舞台为空</div>
+            <div className="text-sm font-bold">{tr('当前舞台为空', 'Stage is Empty')}</div>
             <p className={`text-xs leading-relaxed ${darkUi ? 'text-zinc-400' : 'text-zinc-500'}`}>
-              你已移除默认示例角色。现在可以上传立绘用 Nano Banana 3 一键拆件、导入已有的 PSD / ZIP 模型，或随时恢复默认示例。
+              {tr(
+                '你已移除默认示例角色。现在可以上传立绘用 Nano Banana 3 一键拆件、导入已有的 PSD / ZIP 模型，或随时恢复默认示例。',
+                'Default demo avatars are hidden. Upload art to decompose with Nano Banana 3, import a PSD / ZIP rig, or restore demo samples.'
+              )}
             </p>
             <div className="flex items-center justify-center gap-2 pt-1">
               <button
@@ -1123,7 +1131,7 @@ export default function App() {
                 onClick={() => setCreatorOpen(true)}
                 className="rounded-lg bg-orange-600 hover:bg-orange-700 text-white px-3.5 py-2 text-xs font-semibold cursor-pointer"
               >
-                新建 / 导入角色
+                {tr('新建 / 导入角色', 'Create / Import')}
               </button>
               {hiddenBuiltInCount > 0 && (
                 <button
@@ -1133,7 +1141,7 @@ export default function App() {
                     darkUi ? 'border-white/15 hover:bg-white/10' : 'border-zinc-900/15 hover:bg-zinc-900/5'
                   }`}
                 >
-                  恢复默认示例
+                  {tr('恢复默认示例', 'Restore Demos')}
                 </button>
               )}
             </div>
@@ -1158,7 +1166,9 @@ export default function App() {
         <div className="flex items-center gap-1">
           {visibleBuiltInPresets.map((preset) => {
             const active = model.id === preset.id;
-            const shortName = preset.id.includes('pro') ? '厚涂版' : '赛璐璐';
+            const shortName = preset.id.includes('pro')
+              ? tr('厚涂版', 'Painterly')
+              : tr('赛璐璐', 'Cel');
             return (
               <button
                 key={preset.id}
@@ -1182,11 +1192,11 @@ export default function App() {
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            title="打开角色库（支持删除/隐藏默认示例与管理自定义角色）"
+            title={tr('打开角色库（支持删除/隐藏默认示例与管理自定义角色）', 'Open Character Library (remove/restore demos & manage avatars)')}
             className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-medium transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
           >
             <FolderOpen className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">角色库</span>
+            <span className="hidden sm:inline">{tr('角色库', 'Library')}</span>
           </button>
         </div>
 
@@ -1198,7 +1208,7 @@ export default function App() {
           className="inline-flex items-center gap-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white px-2.5 py-1.5 text-[11.5px] font-semibold transition active:scale-[0.97] cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" weight="bold" />
-          拆件
+          {tr('拆件', 'Rig')}
         </button>
       </div>
 
@@ -1231,7 +1241,11 @@ export default function App() {
             }`}
           >
             <PictureInPicture className="w-3.5 h-3.5" weight={pipActive || desktopRunning ? 'fill' : 'regular'} />
-            {desktopRunning ? '透明桌宠运行中' : pipActive ? '浮窗直播中' : '主播浮窗'}
+            {desktopRunning
+              ? tr('透明桌宠运行中', 'Pet Active')
+              : pipActive
+              ? tr('浮窗直播中', 'PiP Live')
+              : tr('主播浮窗', 'Overlay')}
           </button>
 
           <AnimatePresence>
@@ -1248,19 +1262,25 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <span className="text-[11.5px] font-bold flex items-center gap-1.5">
                       <Desktop className="w-3.5 h-3.5 text-orange-600" weight="fill" />
-                      真透明无边框桌宠
+                      {tr('真透明无边框桌宠', 'Transparent Desktop Pet')}
                     </span>
                     <span className="rounded bg-orange-600/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-orange-600 dark:text-orange-400">
                       Win / macOS
                     </span>
                   </div>
                   <p className={`text-[10.5px] leading-relaxed ${darkUi ? 'text-zinc-300' : 'text-zinc-600'}`}>
-                    100% 透明镂空置顶悬浮，支持单摄像头联动（在主网页开启面捕/音捕后自动实时驱动桌宠），⌘⇧L / Ctrl+Shift+L 切换鼠标穿透。
+                    {tr(
+                      '100% 透明镂空置顶悬浮，支持单摄像头联动（在主网页开启面捕/音捕后自动实时驱动桌宠），⌘⇧L / Ctrl+Shift+L 切换鼠标穿透。',
+                      '100% alpha-transparent always-on-top avatar with single-cam live sync from Studio. Press ⌘⇧L / Ctrl+Shift+L for click-through.'
+                    )}
                   </p>
                   {overlayClientCount > 0 && (
                     <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      已连接 {overlayClientCount} 个桌面/OBS 窗口（单面捕实时同步中）
+                      {tr(
+                        `已连接 ${overlayClientCount} 个桌面/OBS 窗口（单面捕实时同步中）`,
+                        `${overlayClientCount} desktop/OBS overlay synced live`
+                      )}
                     </div>
                   )}
                   <button
@@ -1273,7 +1293,7 @@ export default function App() {
                     }`}
                   >
                     <Desktop className="w-4 h-4" weight="fill" />
-                    {desktopRunning ? '关闭透明桌宠窗口' : '一键启动透明桌宠'}
+                    {desktopRunning ? tr('关闭透明桌宠窗口', 'Close Desktop Pet') : tr('一键启动透明桌宠', 'Launch Desktop Pet')}
                   </button>
                 </div>
 
@@ -1281,15 +1301,15 @@ export default function App() {
                 <div className={`pt-2 border-t space-y-2 ${darkUi ? 'border-white/10' : 'border-zinc-900/10'}`}>
                   <div className="flex items-center justify-between">
                     <span className={`text-[10.5px] font-semibold ${darkUi ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                      浏览器画中画 (PiP) 与 OBS 透明源
+                      {tr('浏览器画中画 (PiP) 与 OBS 透明源', 'Browser PiP & OBS Transparent Source')}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-3 gap-1">
                     {[
-                      { id: 'dark' as const, label: '暗夜棚' },
-                      { id: 'light' as const, label: '浅灰棚' },
-                      { id: 'chroma' as const, label: '绿幕抠像' },
+                      { id: 'dark' as const, label: tr('暗夜棚', 'Dark') },
+                      { id: 'light' as const, label: tr('浅灰棚', 'Light') },
+                      { id: 'chroma' as const, label: tr('绿幕抠像', 'Chroma') },
                     ].map((opt) => (
                       <button
                         key={opt.id}
@@ -1323,7 +1343,7 @@ export default function App() {
                     }`}
                   >
                     <PictureInPicture className="w-3.5 h-3.5" />
-                    {pipActive ? '关闭网页画中画 (PiP)' : '弹出网页画中画 (PiP)'}
+                    {pipActive ? tr('关闭网页画中画 (PiP)', 'Stop Browser PiP') : tr('弹出网页画中画 (PiP)', 'Pop Out Browser PiP')}
                   </button>
 
                   <div className="grid grid-cols-2 gap-1">
@@ -1333,7 +1353,7 @@ export default function App() {
                       className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[10.5px] font-medium cursor-pointer ${subtleBtn}`}
                     >
                       <Copy className="w-3 h-3" />
-                      复制 OBS 透明源
+                      {tr('复制 OBS 透明源', 'Copy OBS URL')}
                     </button>
                     <button
                       type="button"
@@ -1344,7 +1364,7 @@ export default function App() {
                       className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[10.5px] font-medium cursor-pointer ${subtleBtn}`}
                     >
                       <ArrowSquareOut className="w-3 h-3" />
-                      打开纯画布
+                      {tr('打开纯画布', 'Open Overlay')}
                     </button>
                   </div>
                 </div>
@@ -1366,7 +1386,7 @@ export default function App() {
             }`}
           >
             <DownloadSimple className="w-3.5 h-3.5" />
-            导入导出
+            {tr('导入导出', 'Export')}
           </button>
 
           <AnimatePresence>
@@ -1376,7 +1396,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={prefersReduced ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                className={`absolute right-0 mt-2 w-48 rounded-xl border p-1.5 z-40 ${panelCls}`}
+                className={`absolute right-0 mt-2 w-52 rounded-xl border p-1.5 z-40 ${panelCls}`}
               >
                 <button
                   type="button"
@@ -1387,7 +1407,7 @@ export default function App() {
                   className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer ${subtleBtn}`}
                 >
                   <UploadSimple className="w-4 h-4 text-orange-600" />
-                  导入 .zip / .psd
+                  {tr('导入 .zip / .psd', 'Import .zip / .psd')}
                 </button>
                 <button
                   type="button"
@@ -1396,7 +1416,7 @@ export default function App() {
                   className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 ${subtleBtn}`}
                 >
                   <DownloadSimple className="w-4 h-4 text-orange-600" />
-                  导出运行包 (.zip)
+                  {tr('导出运行包 (.zip)', 'Export Rig Bundle (.zip)')}
                 </button>
                 <button
                   type="button"
@@ -1405,7 +1425,7 @@ export default function App() {
                   className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 ${subtleBtn}`}
                 >
                   <FileCode className="w-4 h-4 text-orange-600" />
-                  导出分层 PSD
+                  {tr('导出分层 PSD', 'Export Layered PSD')}
                 </button>
                 <button
                   type="button"
@@ -1416,7 +1436,7 @@ export default function App() {
                   className={`w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium cursor-pointer ${subtleBtn}`}
                 >
                   <Camera className="w-4 h-4 text-orange-600" />
-                  保存透明 PNG 快照
+                  {tr('保存透明 PNG 快照', 'Save Transparent PNG')}
                 </button>
               </motion.div>
             )}
@@ -1426,7 +1446,7 @@ export default function App() {
         <button
           type="button"
           onClick={cycleBackground}
-          title="切换舞台背景（浅灰棚 / 暗夜棚 / 透明 / 绿幕）"
+          title={tr('切换舞台背景（浅灰棚 / 暗夜棚 / 透明 / 绿幕）', 'Cycle Stage Background (Light / Dark / Alpha / Chroma)')}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-medium transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
         >
           <Stack className="w-3.5 h-3.5" />
@@ -1442,16 +1462,27 @@ export default function App() {
               background: !s.darkUi ? 'dark' : 'studio',
             }))
           }
-          title="切换明暗主题"
+          title={tr('切换明暗主题', 'Toggle Light / Dark Theme')}
           className={`p-1.5 rounded-lg transition cursor-pointer ${subtleBtn}`}
         >
           {darkUi ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
+        {/* Bilingual Language Switcher (中文 / EN) */}
+        <button
+          type="button"
+          onClick={toggleLocale}
+          title={tr('Switch interface to English', '切换界面为简体中文')}
+          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
+        >
+          <Globe className="w-3.5 h-3.5" />
+          <span>{locale === 'zh' ? 'EN' : '中'}</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setApiModalOpen(true)}
-          title="配置官方 Google Gemini API Key"
+          title={tr('配置官方 Google Gemini API Key', 'Configure Google Gemini API Key')}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${
             hasApiKey
               ? darkUi
@@ -1461,7 +1492,7 @@ export default function App() {
           }`}
         >
           <Key className="w-3.5 h-3.5" />
-          <span className="hidden xl:inline">{hasApiKey ? 'API' : '配置 Key'}</span>
+          <span className="hidden xl:inline">{hasApiKey ? 'API' : tr('配置 Key', 'API Key')}</span>
         </button>
 
         <div className={`w-px h-5 ${darkUi ? 'bg-white/10' : 'bg-zinc-900/10'}`} />
@@ -1469,13 +1500,13 @@ export default function App() {
         <button
           type="button"
           onClick={() => setInspectorOpen((v) => !v)}
-          title={inspectorOpen ? '收起实时参数面板' : '展开实时参数面板'}
+          title={inspectorOpen ? tr('收起实时参数面板', 'Hide Parameters Panel') : tr('展开实时参数面板', 'Show Parameters Panel')}
           className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11.5px] font-semibold transition cursor-pointer whitespace-nowrap ${
             inspectorOpen ? 'bg-orange-600/14 text-orange-600 dark:text-orange-400' : subtleBtn
           }`}
         >
           <SidebarSimple className="w-4 h-4" weight={inspectorOpen ? 'fill' : 'regular'} />
-          <span className="hidden md:inline">参数</span>
+          <span className="hidden md:inline">{tr('参数', 'Panel')}</span>
         </button>
       </div>
 
@@ -1492,7 +1523,7 @@ export default function App() {
         onToggleAudio={() => void handleToggleAudio()}
         onCalibrateNeutral={() => {
           faceTrackerRef.current.calibrateNeutral();
-          showToast('已校准当前正脸为零点');
+          showToast(tr('已校准当前正脸为零点', 'Neutral face pose calibrated'));
         }}
         onUpdateMocapSettings={(patch) => setMocapSettings((m) => ({ ...m, ...patch }))}
       />
@@ -1569,7 +1600,7 @@ export default function App() {
               }`}
             >
               <Smiley className="w-3.5 h-3.5 text-orange-600" weight="fill" />
-              表情
+              {tr('表情', 'Expr')}
             </span>
             {EXPRESSION_PRESETS.map((expr) => {
               const active = activeExpression === expr.id;
@@ -1582,7 +1613,7 @@ export default function App() {
                     active ? 'bg-orange-600 text-white shadow-xs' : subtleBtn
                   }`}
                 >
-                  {SHORT_EXPR_LABELS[expr.id]}
+                  {exprLabel(expr.id)}
                 </button>
               );
             })}
@@ -1597,7 +1628,7 @@ export default function App() {
               }`}
             >
               <Waveform className="w-3.5 h-3.5 text-orange-600" weight="fill" />
-              动作
+              {tr('动作', 'Motion')}
             </span>
             {MOTION_PRESETS.map((mot) => {
               const active = activeMotion?.id === mot.id;
@@ -1610,7 +1641,7 @@ export default function App() {
                     active ? 'bg-orange-600 text-white shadow-xs' : subtleBtn
                   }`}
                 >
-                  {mot.label}
+                  {motionLabel(mot.id)}
                 </button>
               );
             })}
@@ -1628,10 +1659,10 @@ export default function App() {
               }`}
             >
               {[
-                { id: 'cursor' as const, label: '光标', icon: Cursor },
-                { id: 'demo' as const, label: '演示', icon: Sparkle },
-                { id: 'webcam' as const, label: '面捕', icon: VideoCamera },
-                { id: 'manual' as const, label: '手动', icon: SlidersHorizontal },
+                { id: 'cursor' as const, label: tr('光标', 'Cursor'), icon: Cursor },
+                { id: 'demo' as const, label: tr('演示', 'Demo'), icon: Sparkle },
+                { id: 'webcam' as const, label: tr('面捕', 'Mocap'), icon: VideoCamera },
+                { id: 'manual' as const, label: tr('手动', 'Manual'), icon: SlidersHorizontal },
               ].map((m) => {
                 const Icon = m.icon;
                 const active = settings.trackingMode === m.id;
@@ -1654,7 +1685,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMocapPodOpen((v) => !v)}
-              title="展开 / 收起本地面捕与音捕舱"
+              title={tr('展开 / 收起本地面捕与音捕舱', 'Toggle Local Face & Audio Mocap Pod')}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer shrink-0 whitespace-nowrap ${
                 mocapPodOpen || telemetry.active || mocapSettings.audioLipSync
                   ? 'bg-orange-600/15 text-orange-600 dark:text-orange-400'
@@ -1666,13 +1697,13 @@ export default function App() {
               ) : (
                 <VideoCamera className="w-3.5 h-3.5" />
               )}
-              面捕舱
+              {tr('面捕舱', 'Mocap Pod')}
             </button>
 
             <button
               type="button"
               onClick={() => setHairAdjustOpen((v) => !v)}
-              title="单独微调双马尾、前刘海、鬓发与呆毛的 X/Y 贴合位置与缩放"
+              title={tr('单独微调双马尾、前刘海、鬓发与呆毛的 X/Y 贴合位置与缩放', 'Fine-tune hair layers X/Y offset & scale')}
               className={`relative inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer shrink-0 whitespace-nowrap ${
                 hairAdjustOpen
                   ? 'bg-orange-600 text-white shadow-xs'
@@ -1682,24 +1713,24 @@ export default function App() {
               }`}
             >
               <Scissors className="w-3.5 h-3.5" weight={hairAdjustOpen ? 'fill' : 'regular'} />
-              头发微调
+              {tr('头发微调', 'Hair Fit')}
             </button>
           </div>
 
           <div className="flex items-center gap-1 shrink-0 pr-0.5">
             {overlayClientCount > 0 && (
               <span
-                title="主网页动捕/表情正在同步驱动透明桌宠或 OBS 窗口"
+                title={tr('主网页动捕/表情正在同步驱动透明桌宠或 OBS 窗口', 'Single-cam live sync driving desktop pet / OBS overlay')}
                 className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/12 px-2 py-1 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap"
               >
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                单动捕联动中
+                {tr('单动捕联动中', 'Live Sync')}
               </span>
             )}
             <button
               type="button"
               onClick={() => setSettings((s) => ({ ...s, showMesh: !s.showMesh }))}
-              title="显示 WebGL2 网格线框"
+              title={tr('显示 WebGL2 网格线框', 'Toggle WebGL2 Mesh Wireframe')}
               className={`p-1.5 rounded-lg transition cursor-pointer ${
                 settings.showMesh ? 'bg-orange-600 text-white' : subtleBtn
               }`}
@@ -1709,7 +1740,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSettings((s) => ({ ...s, editLandmarks: !s.editLandmarks }))}
-              title="校准头颈 / 五官支点"
+              title={tr('校准头颈 / 五官支点', 'Calibrate Head & Facial Landmarks')}
               className={`p-1.5 rounded-lg transition cursor-pointer ${
                 settings.editLandmarks ? 'bg-orange-600 text-white' : subtleBtn
               }`}
@@ -1720,7 +1751,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => stageRef.current?.resetCamera()}
-              title="按住左键自由拖动画布 · 滚轮丝滑缩放 · 点击一键居中复位"
+              title={tr('按住左键自由拖动画布 · 滚轮丝滑缩放 · 点击一键居中复位', 'Hold left-click to pan · Scroll to zoom · Click to recenter')}
               className={`rounded-lg px-2 py-1 font-mono-num text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
             >
               {Math.round(zoom * 100)}%
@@ -1803,7 +1834,7 @@ export default function App() {
               setNoModelAvailable(true);
             }
           }
-          showToast('已删除该历史工程');
+          showToast(tr('已删除该历史工程', 'Deleted saved character'));
         }}
       />
     </div>

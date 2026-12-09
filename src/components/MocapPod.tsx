@@ -13,6 +13,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import type { MocapSettings, MocapTelemetry } from '../types/rig';
+import { useI18n } from '../i18n';
 
 interface MocapPodProps {
   open: boolean;
@@ -45,6 +46,7 @@ export const MocapPod: React.FC<MocapPodProps> = ({
   onCalibrateNeutral,
   onUpdateMocapSettings,
 }) => {
+  const { tr } = useI18n();
   const panelCls = darkUi ? 'studio-panel-dark text-zinc-100' : 'studio-panel-light text-zinc-900';
   const subCls = darkUi ? 'text-zinc-400' : 'text-zinc-500';
   const chipIdle = darkUi
@@ -63,7 +65,7 @@ export const MocapPod: React.FC<MocapPodProps> = ({
       <div className="flex items-center justify-between mb-2.5">
         <div className="flex items-center gap-1.5 text-xs font-semibold">
           <VideoCamera className="w-4 h-4 text-orange-600" weight="fill" />
-          <span>本地 52-ARKit 实时面捕</span>
+          <span>{tr('本地 52-ARKit 实时面捕', 'Local 52-ARKit Mocap')}</span>
         </div>
         <div className="flex items-center gap-2">
           <span
@@ -76,17 +78,17 @@ export const MocapPod: React.FC<MocapPodProps> = ({
             }`}
           >
             {telemetry.loading
-              ? '载入中'
+              ? tr('载入中', 'Loading')
               : telemetry.active
               ? telemetry.faceDetected
                 ? `${telemetry.fps} FPS`
-                : '寻找人脸'
-              : '待机'}
+                : tr('寻找人脸', 'No Face')
+              : tr('待机', 'Idle')}
           </span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="收起面捕窗口"
+            aria-label={tr('收起面捕窗口', 'Close Mocap Pod')}
             className={`p-1 rounded-lg cursor-pointer ${
               darkUi ? 'text-zinc-400 hover:bg-white/10' : 'text-zinc-500 hover:bg-zinc-900/8'
             }`}
@@ -115,7 +117,7 @@ export const MocapPod: React.FC<MocapPodProps> = ({
         {!telemetry.active && (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-zinc-400 text-[11px] gap-1.5 px-4 text-center">
             <CameraSlash className="w-6 h-6 opacity-60" />
-            <span>100% 浏览器本地推理，视频永不上传</span>
+            <span>{tr('100% 浏览器本地推理，视频永不上传', '100% local in-browser tracking · zero video upload')}</span>
           </div>
         )}
       </div>
@@ -140,17 +142,17 @@ export const MocapPod: React.FC<MocapPodProps> = ({
         {telemetry.loading ? (
           <>
             <SpinnerGap className="w-3.5 h-3.5 animate-spin" />
-            正在加载 MediaPipe...
+            {tr('正在加载 MediaPipe...', 'Loading MediaPipe...')}
           </>
         ) : telemetry.active ? (
           <>
             <CameraSlash className="w-3.5 h-3.5" />
-            停止面捕
+            {tr('停止面捕', 'Stop Webcam')}
           </>
         ) : (
           <>
             <Camera className="w-3.5 h-3.5" weight="fill" />
-            开启摄像头面捕
+            {tr('开启摄像头面捕', 'Start Face Tracking')}
           </>
         )}
       </button>
@@ -165,7 +167,7 @@ export const MocapPod: React.FC<MocapPodProps> = ({
           }`}
         >
           {mocapSettings.privacyMode ? <EyeSlash className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-          隐私
+          {tr('隐私', 'Privacy')}
         </button>
         <button
           type="button"
@@ -173,7 +175,7 @@ export const MocapPod: React.FC<MocapPodProps> = ({
           className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border py-1.5 text-[10px] font-medium transition cursor-pointer ${chipIdle}`}
         >
           <Crosshair className="w-3.5 h-3.5" />
-          校准
+          {tr('校准', 'Zero')}
         </button>
         <button
           type="button"
@@ -183,7 +185,7 @@ export const MocapPod: React.FC<MocapPodProps> = ({
           }`}
         >
           <FlipHorizontal className="w-3.5 h-3.5" />
-          镜像
+          {tr('镜像', 'Mirror')}
         </button>
         <button
           type="button"
@@ -193,14 +195,14 @@ export const MocapPod: React.FC<MocapPodProps> = ({
           }`}
         >
           {mocapSettings.audioLipSync ? <Microphone className="w-3.5 h-3.5" /> : <MicrophoneSlash className="w-3.5 h-3.5" />}
-          音捕
+          {tr('音捕', 'Mic')}
         </button>
       </div>
 
       {/* One-Euro Smoothing & Gains */}
       <div className="mt-3 pt-2.5 border-t border-zinc-500/15 space-y-2 text-[10.5px]">
         <div className="flex items-center justify-between">
-          <span className={`font-semibold ${subCls}`}>One-Euro 滤波与增益</span>
+          <span className={`font-semibold ${subCls}`}>{tr('One-Euro 滤波与增益', 'One-Euro Filter & Gains')}</span>
           <button
             type="button"
             onClick={() => onUpdateMocapSettings({ showLandmarks: !mocapSettings.showLandmarks })}
@@ -208,14 +210,14 @@ export const MocapPod: React.FC<MocapPodProps> = ({
               mocapSettings.showLandmarks ? 'bg-orange-600/15 text-orange-600 dark:text-orange-400' : subCls
             }`}
           >
-            点云 {mocapSettings.showLandmarks ? '开' : '关'}
+            {tr('点云', 'Mesh')} {mocapSettings.showLandmarks ? tr('开', 'On') : tr('关', 'Off')}
           </button>
         </div>
 
         {[
-          { k: 'smoothing' as const, label: '平滑度', min: 0.05, max: 0.9, step: 0.05 },
-          { k: 'headGain' as const, label: '头部增益', min: 0.5, max: 2.0, step: 0.05 },
-          { k: 'expressionGain' as const, label: '表情增益', min: 0.5, max: 2.0, step: 0.05 },
+          { k: 'smoothing' as const, label: tr('平滑度', 'Smoothing'), min: 0.05, max: 0.9, step: 0.05 },
+          { k: 'headGain' as const, label: tr('头部增益', 'Head Gain'), min: 0.5, max: 2.0, step: 0.05 },
+          { k: 'expressionGain' as const, label: tr('表情增益', 'Expr Gain'), min: 0.5, max: 2.0, step: 0.05 },
         ].map((item) => (
           <div key={item.k}>
             <div className="flex justify-between mb-0.5">

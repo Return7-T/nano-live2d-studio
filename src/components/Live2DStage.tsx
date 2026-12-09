@@ -14,6 +14,7 @@ import { evaluateMotion, Live2DPhysicsEngine } from '../engine/physics';
 import { MOTION_PRESETS } from '../engine/presets';
 import type { MediaPipeFaceTracker } from '../mocap/faceTracker';
 import type { AudioLipSyncAnalyzer } from '../mocap/audioLipSync';
+import { useI18n } from '../i18n';
 
 export type PresenterPiPBackground = 'dark' | 'light' | 'chroma';
 
@@ -71,19 +72,19 @@ type LandmarkPinKey =
   | 'hairRootL'
   | 'bustCenter';
 
-const LANDMARK_PINS: Array<{ key: LandmarkPinKey; label: string; color: string }> = [
-  { key: 'headPivot', label: '头颈枢纽', color: '#f97316' },
-  { key: 'neckPivot', label: '颈根支点', color: '#ef4444' },
-  { key: 'headCenter', label: '脸部中心', color: '#2563eb' },
-  { key: 'eyeR', label: '右眼(画左)', color: '#06b6d4' },
-  { key: 'eyeL', label: '左眼(画右)', color: '#06b6d4' },
-  { key: 'nose', label: '鼻尖', color: '#14b8a6' },
-  { key: 'mouth', label: '嘴部', color: '#f59e0b' },
-  { key: 'earR', label: '右耳', color: '#8b5cf6' },
-  { key: 'earL', label: '左耳', color: '#8b5cf6' },
-  { key: 'hairRootR', label: '右发根', color: '#6366f1' },
-  { key: 'hairRootL', label: '左发根', color: '#6366f1' },
-  { key: 'bustCenter', label: '胸部物理', color: '#ec4899' },
+const LANDMARK_PINS: Array<{ key: LandmarkPinKey; label: string; labelEn: string; color: string }> = [
+  { key: 'headPivot', label: '头颈枢纽', labelEn: 'Head Pivot', color: '#f97316' },
+  { key: 'neckPivot', label: '颈根支点', labelEn: 'Neck Base', color: '#ef4444' },
+  { key: 'headCenter', label: '脸部中心', labelEn: 'Face Center', color: '#2563eb' },
+  { key: 'eyeR', label: '右眼(画左)', labelEn: 'Eye (L)', color: '#06b6d4' },
+  { key: 'eyeL', label: '左眼(画右)', labelEn: 'Eye (R)', color: '#06b6d4' },
+  { key: 'nose', label: '鼻尖', labelEn: 'Nose', color: '#14b8a6' },
+  { key: 'mouth', label: '嘴部', labelEn: 'Mouth', color: '#f59e0b' },
+  { key: 'earR', label: '右耳', labelEn: 'Ear (L)', color: '#8b5cf6' },
+  { key: 'earL', label: '左耳', labelEn: 'Ear (R)', color: '#8b5cf6' },
+  { key: 'hairRootR', label: '右发根', labelEn: 'Hair Root (L)', color: '#6366f1' },
+  { key: 'hairRootL', label: '左发根', labelEn: 'Hair Root (R)', color: '#6366f1' },
+  { key: 'bustCenter', label: '胸部物理', labelEn: 'Bust Pivot', color: '#ec4899' },
 ];
 
 export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>(
@@ -115,6 +116,7 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
     },
     ref
   ) => {
+    const { isEn, tr } = useI18n();
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const rendererRef = useRef<Live2DWebGL2Renderer | null>(null);
@@ -954,7 +956,9 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         {webglError && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-6">
             <div className="max-w-md rounded-2xl border border-orange-500/40 bg-white p-5 text-center shadow-xl">
-              <p className="text-orange-600 font-semibold mb-1">WebGL2 渲染器初始化失败</p>
+              <p className="text-orange-600 font-semibold mb-1">
+                {tr('WebGL2 渲染器初始化失败', 'WebGL2 Renderer Failed to Initialize')}
+              </p>
               <p className="text-xs text-slate-600">{webglError}</p>
             </div>
           </div>
@@ -963,7 +967,10 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         {settings.editLandmarks && (
           <div className="absolute inset-0 pointer-events-none z-30">
             <div className="absolute top-6 left-1/2 -translate-x-1/2 rounded-full border border-orange-500/35 bg-zinc-950/90 px-4 py-1.5 text-xs font-medium text-orange-100 shadow-lg backdrop-blur-md">
-              锚点校准模式：拖拽控制点微调头颈、双眼、鼻尖、嘴部、双耳与发根支点
+              {tr(
+                '锚点校准模式：拖拽控制点微调头颈、双眼、鼻尖、嘴部、双耳与发根支点',
+                'Landmark Calibration: Drag control pins to adjust head, neck, eyes, mouth, ears & hair pivots'
+              )}
             </div>
             {LANDMARK_PINS.map((pin) => {
               const pt = getPinCoord(pin.key);
@@ -986,7 +993,7 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
                     style={{ backgroundColor: pin.color }}
                   />
                   <span className="absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-medium text-white shadow">
-                    {pin.label}
+                    {isEn ? pin.labelEn : pin.label}
                   </span>
                 </div>
               );
