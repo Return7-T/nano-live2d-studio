@@ -226,6 +226,9 @@ export default function App() {
   const [pipBg, setPipBg] = useState<PresenterPiPBackground>('dark');
   const [desktopRunning, setDesktopRunning] = useState(false);
   const [desktopClickThrough, setDesktopClickThrough] = useState(false);
+  const [desktopViewportW, setDesktopViewportW] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 410
+  );
   const [remoteSyncActive, setRemoteSyncActive] = useState(false);
   const [overlayClientCount, setOverlayClientCount] = useState(0);
 
@@ -346,6 +349,15 @@ export default function App() {
       offLock();
     };
   }, [showToast]);
+
+  // Track desktop pet window width so hover micro-toolbar scales smoothly when shrunk down to 220-260px
+  useEffect(() => {
+    if (!isDesktopRoute) return;
+    const onResize = () => setDesktopViewportW(window.innerWidth);
+    onResize();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [isDesktopRoute]);
 
   // Poll local Electron desktop companion running state when opening 主播浮窗 menu (local server only)
   useEffect(() => {
@@ -1057,77 +1069,97 @@ export default function App() {
           onMotionComplete={() => setActiveMotion(null)}
         />
 
-        {/* Hover-only ultra-minimal micro-control pill (100% invisible when mouse leaves -> clean recording!) */}
-        {isDesktopRoute && !desktopClickThrough && (
-          <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-40 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-auto">
-            <div className="rounded-full bg-zinc-950/78 border border-white/15 backdrop-blur-md px-2 py-1 flex items-center gap-1 text-zinc-100 shadow-lg">
-              {remoteSyncActive && (
-                <span
-                  title={tr('正同步主网页控制台的实时面捕 / 表情 / 音频口型（单摄像头双端同步）', 'Synced live with Studio webcam / mic / expressions (single-cam sync)')}
-                  className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 whitespace-nowrap"
+        {/* Hover-only ultra-minimal micro-control pill (auto-compacts & scales smoothly when pet is shrunk!) */}
+        {isDesktopRoute && !desktopClickThrough && (() => {
+          const compactBar = desktopViewportW < 365;
+          const hideExprText = desktopViewportW < 255;
+          const estBarW = compactBar
+            ? (hideExprText ? 176 : 216) + (remoteSyncActive ? 20 : 0)
+            : (remoteSyncActive ? 358 : 286);
+          const barScale = Math.max(0.72, Math.min(1, (desktopViewportW - 16) / estBarW));
+          return (
+            <div className="fixed bottom-2.5 inset-x-0 z-40 flex justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
+              <div
+                style={{ transform: `scale(${barScale.toFixed(3)})` }}
+                className="pointer-events-auto origin-bottom rounded-full bg-zinc-950/82 border border-white/15 backdrop-blur-md px-1.5 py-1 flex items-center gap-0.5 text-zinc-100 shadow-lg"
+              >
+                {remoteSyncActive && (
+                  compactBar ? (
+                    <span
+                      title={tr('主站联动中（单摄像头双端同步）', 'Synced live with Studio (single-cam sync)')}
+                      className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400/35 shrink-0"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    </span>
+                  ) : (
+                    <span
+                      title={tr('正同步主网页控制台的实时面捕 / 表情 / 音频口型（单摄像头双端同步）', 'Synced live with Studio webcam / mic / expressions (single-cam sync)')}
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 whitespace-nowrap"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      {tr('主站联动', 'Synced')}
+                    </span>
+                  )
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleToggleAudio()}
+                  title={tr('开启/关闭本地麦克风说话口型（主站已开音捕时会自动同步）', 'Toggle local mic lip-sync (auto-synced when Studio mic is active)')}
+                  className={`inline-flex items-center gap-1 rounded-full ${compactBar ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
+                    mocapSettings.audioLipSync ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
+                  }`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  {tr('主站联动', 'Synced')}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => void handleToggleAudio()}
-                title={tr('开启/关闭本地麦克风说话口型（主站已开音捕时会自动同步）', 'Toggle local mic lip-sync (auto-synced when Studio mic is active)')}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
-                  mocapSettings.audioLipSync ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
-                }`}
-              >
-                <Microphone className="w-3 h-3" weight={mocapSettings.audioLipSync ? 'fill' : 'regular'} />
-                {tr('说话', 'Mic')}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleToggleWebcam()}
-                title={tr('独立开启摄像头面捕（主站已开面捕时无需重复开启）', 'Toggle standalone webcam tracking (auto-synced from Studio if open)')}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
-                  telemetry.active ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
-                }`}
-              >
-                <VideoCamera className="w-3 h-3" weight={telemetry.active ? 'fill' : 'regular'} />
-                {tr('面捕', 'Cam')}
-              </button>
-              <button
-                type="button"
-                onClick={quickCycleExpr}
-                title={tr('快速切换表情', 'Cycle expression')}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10.5px] font-medium hover:bg-white/15 cursor-pointer whitespace-nowrap"
-              >
-                <Smiley className="w-3 h-3 text-orange-400" />
-                {exprLabel(activeExpression)}
-              </button>
-              <button
-                type="button"
-                onClick={quickSwapAvatar}
-                title={tr('切换内置角色', 'Switch avatar')}
-                className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
-              >
-                <Swap className="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                onClick={() => window.nanoDesktop?.setClickThrough(true)}
-                title={tr(`锁定鼠标穿透（录屏防误触，按 ${hotkeyLabel} 解锁）`, `Lock click-through (press ${hotkeyLabel} to unlock)`)}
-                className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
-              >
-                {desktopClickThrough ? <LockSimple className="w-3 h-3 text-orange-400" /> : <LockSimpleOpen className="w-3 h-3" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => window.nanoDesktop?.closeWindow()}
-                title={tr('关闭桌面人物', 'Close desktop pet')}
-                className="p-1.5 rounded-full hover:bg-white/20 text-zinc-300 hover:text-white cursor-pointer"
-              >
-                <X className="w-3 h-3" />
-              </button>
+                  <Microphone className="w-3.5 h-3.5" weight={mocapSettings.audioLipSync ? 'fill' : 'regular'} />
+                  {!compactBar && tr('说话', 'Mic')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleWebcam()}
+                  title={tr('独立开启摄像头面捕（主站已开面捕时无需重复开启）', 'Toggle standalone webcam tracking (auto-synced from Studio if open)')}
+                  className={`inline-flex items-center gap-1 rounded-full ${compactBar ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
+                    telemetry.active ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
+                  }`}
+                >
+                  <VideoCamera className="w-3.5 h-3.5" weight={telemetry.active ? 'fill' : 'regular'} />
+                  {!compactBar && tr('面捕', 'Cam')}
+                </button>
+                <button
+                  type="button"
+                  onClick={quickCycleExpr}
+                  title={tr(`切换表情（当前：${exprLabel(activeExpression)}）`, `Cycle expression (${exprLabel(activeExpression)})`)}
+                  className={`inline-flex items-center gap-1 rounded-full ${hideExprText ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-medium hover:bg-white/15 cursor-pointer whitespace-nowrap`}
+                >
+                  <Smiley className="w-3.5 h-3.5 text-orange-400" />
+                  {!hideExprText && exprLabel(activeExpression)}
+                </button>
+                <button
+                  type="button"
+                  onClick={quickSwapAvatar}
+                  title={tr('切换内置角色', 'Switch avatar')}
+                  className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+                >
+                  <Swap className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.nanoDesktop?.setClickThrough(true)}
+                  title={tr(`锁定鼠标穿透（录屏防误触，按 ${hotkeyLabel} 解锁）`, `Lock click-through (press ${hotkeyLabel} to unlock)`)}
+                  className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
+                >
+                  {desktopClickThrough ? <LockSimple className="w-3.5 h-3.5 text-orange-400" /> : <LockSimpleOpen className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.nanoDesktop?.closeWindow()}
+                  title={tr('关闭桌面人物', 'Close desktop pet')}
+                  className="p-1.5 rounded-full hover:bg-white/20 text-zinc-300 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {toast && (
           <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 rounded-full bg-zinc-950/85 border border-white/15 px-3 py-1 text-[11px] font-medium text-white shadow-lg whitespace-nowrap pointer-events-none">
