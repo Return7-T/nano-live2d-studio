@@ -6,8 +6,9 @@
 
 只需一张二次元立绘，借助 **Google Gemini Nano Banana 3** 自动拆解为 38 层无穿帮 RGBA 部件，在浏览器中通过自研 **WebGL2 Stencil + 4×4 贝塞尔网格** 引擎 60 FPS 实时驱动，支持 **MediaPipe 52-ARKit** 本地摄像头面捕、麦克风口型同步，以及 **Windows / macOS 无边框真透明悬浮桌宠**。
 
-[**简体中文**](./README.md) · [**English**](./README.en.md)
+[**在线体验 Live Demo**](https://nano-live2d-studio.nano-live2d-studio.workers.dev) · [**简体中文**](./README.md) · [**English**](./README.en.md)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Cloudflare%20Workers-f38020.svg)](https://nano-live2d-studio.nano-live2d-studio.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ea580c.svg)](./LICENSE)
 [![WebGL2](https://img.shields.io/badge/引擎-WebGL2%2060FPS-10b981.svg)](#技术架构)
 [![Desktop Pet](https://img.shields.io/badge/透明桌宠-Windows%20%26%20macOS-2563eb.svg)](#教程一windows--macos-真透明无边框桌宠)

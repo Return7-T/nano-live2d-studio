@@ -213,6 +213,8 @@ export default function App() {
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const isOverlayRoute = searchParams?.get('overlay') === '1';
   const isDesktopRoute = searchParams?.get('desktop') === '1' || Boolean(typeof window !== 'undefined' && window.nanoDesktop?.isDesktop);
+  const isLocalHost =
+    typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
   const overlayBgParam = searchParams?.get('bg') || null;
 
   const [hairAdjustOpen, setHairAdjustOpen] = useState(false);
@@ -345,14 +347,14 @@ export default function App() {
     };
   }, [showToast]);
 
-  // Poll local Electron desktop companion running state when opening 主播浮窗 menu
+  // Poll local Electron desktop companion running state when opening 主播浮窗 menu (local server only)
   useEffect(() => {
-    if (!pipMenuOpen || isOverlayRoute) return;
+    if (!pipMenuOpen || isOverlayRoute || !isLocalHost) return;
     fetch('/api/desktop/status')
       .then((r) => r.json())
       .then((d) => setDesktopRunning(Boolean(d?.running)))
       .catch(() => {});
-  }, [pipMenuOpen, isOverlayRoute]);
+  }, [pipMenuOpen, isOverlayRoute, isLocalHost]);
 
   // Make document transparent in ?overlay=1 mode & enable SINGLE-CAM cross-process live sync
   // (BroadcastChannel for same-browser tabs + Server-Sent Events /api/sync/stream for Windows/macOS Electron Desktop Pet & OBS!)
@@ -457,9 +459,10 @@ export default function App() {
       };
     }
 
-    // Cross-process SSE live sync (bidirectional between Web Studio <-> Electron Desktop Pet & OBS!)
+    // Cross-process SSE live sync (local server only: connects browser Studio <-> Electron Desktop Pet & OBS!)
+    // On public cloud deployments (e.g. Cloudflare Workers), same-browser BroadcastChannel still syncs tabs seamlessly!
     let es: EventSource | null = null;
-    if (typeof EventSource !== 'undefined') {
+    if (isLocalHost && typeof EventSource !== 'undefined') {
       try {
         es = new EventSource(`/api/sync/stream?role=${isOverlayRoute ? 'overlay' : 'master'}`);
         es.onmessage = (ev) => {
@@ -488,15 +491,19 @@ export default function App() {
       syncChannelRef.current = null;
       es?.close();
     };
-  }, [isOverlayRoute]);
+  }, [isOverlayRoute, isLocalHost]);
 
-  const pushSyncToServer = useCallback((payload: Record<string, unknown>) => {
-    fetch('/api/sync/push', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
-  }, []);
+  const pushSyncToServer = useCallback(
+    (payload: Record<string, unknown>) => {
+      if (!isLocalHost) return;
+      fetch('/api/sync/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    },
+    [isLocalHost]
+  );
 
   // Notify overlays immediately when continuous mocap/demo/manual streaming stops
   // so Desktop Pet runs at pure native 60 FPS with zero idle network traffic!
@@ -1359,7 +1366,13 @@ export default function App() {
                   )}
                   <button
                     type="button"
-                    onClick={() => void handleToggleTransparentDesktop()}
+                    onClick={() => {
+                      if (!isLocalHost) {
+                        window.open('https://github.com/Return7-T/nano-live2d-studio#-教程一windows--macos-真透明无边框桌宠单摄像头联动', '_blank');
+                        return;
+                      }
+                      void handleToggleTransparentDesktop();
+                    }}
                     className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition active:scale-[0.98] cursor-pointer whitespace-nowrap ${
                       desktopRunning
                         ? 'bg-zinc-800 hover:bg-zinc-700 text-white'
@@ -1367,7 +1380,11 @@ export default function App() {
                     }`}
                   >
                     <Desktop className="w-4 h-4" weight="fill" />
-                    {desktopRunning ? tr('关闭透明桌宠窗口', 'Close Desktop Pet') : tr('一键启动透明桌宠', 'Launch Desktop Pet')}
+                    {!isLocalHost
+                      ? tr('下载开源版启动透明桌宠 (GitHub)', 'Download Open-Source Desktop Pet')
+                      : desktopRunning
+                      ? tr('关闭透明桌宠窗口', 'Close Desktop Pet')
+                      : tr('一键启动透明桌宠', 'Launch Desktop Pet')}
                   </button>
                 </div>
 

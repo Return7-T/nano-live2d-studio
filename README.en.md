@@ -6,8 +6,9 @@
 
 Turn any 2D illustration into a 38-layer, 60 FPS animated Live2D VTuber avatar using **Google Gemini Nano Banana 3**, a custom **WebGL2 Stencil & Cubic Bezier** engine, real-time **MediaPipe 52-ARKit** face tracking, and a borderless **Windows / macOS transparent floating desktop companion**.
 
-[**简体中文**](./README.md) · [**English**](./README.en.md)
+[**Live Demo**](https://nano-live2d-studio.nano-live2d-studio.workers.dev) · [**简体中文**](./README.md) · [**English**](./README.en.md)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Cloudflare%20Workers-f38020.svg)](https://nano-live2d-studio.nano-live2d-studio.workers.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-ea580c.svg)](./LICENSE)
 [![WebGL2](https://img.shields.io/badge/Engine-WebGL2%2060FPS-10b981.svg)](#architecture)
 [![Desktop Pet](https://img.shields.io/badge/Desktop%20Pet-Windows%20%26%20macOS-2563eb.svg)](#transparent-desktop-pet-windows--macos)

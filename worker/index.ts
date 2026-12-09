@@ -57,10 +57,33 @@ export default {
       return jsonResp({
         ok: true,
         provider: 'google-gemini-v1beta',
+        cloud: true,
         hasServerKey: Boolean(env.GEMINI_API_KEY?.trim()),
         imageModel: env.IMAGE_MODEL?.trim() || DEFAULT_IMAGE_MODEL,
         visionModel: env.VISION_MODEL?.trim() || DEFAULT_VISION_MODEL,
       });
+    }
+
+    if (url.pathname === '/api/desktop/status' && request.method === 'GET') {
+      return jsonResp({ running: false, cloud: true, overlayClients: 0 });
+    }
+
+    if (url.pathname === '/api/desktop/launch' && request.method === 'POST') {
+      return jsonResp(
+        {
+          ok: false,
+          error: '在线版不支持直接拉起本地桌宠，请下载开源仓库运行 npm run desktop，或直接使用下方「网页画中画 / OBS 透明源」。',
+        },
+        400
+      );
+    }
+
+    if (url.pathname === '/api/desktop/close' && request.method === 'POST') {
+      return jsonResp({ ok: true, running: false });
+    }
+
+    if (url.pathname === '/api/sync/push' && request.method === 'POST') {
+      return jsonResp({ ok: true, clients: 0, cloud: true });
     }
 
     if (request.method !== 'POST') {
