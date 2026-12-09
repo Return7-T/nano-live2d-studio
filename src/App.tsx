@@ -282,10 +282,17 @@ export default function App() {
   const desktopRunningRef = useRef<boolean>(false);
   const lastSyncPushAtRef = useRef<number>(0);
   const syncPushInFlightRef = useRef<boolean>(false);
+  const continuousStreamActiveRef = useRef<boolean>(false);
   const builtInPresetsRef = useRef<AvatarModel[]>([]);
   builtInPresetsRef.current = builtInPresets;
   desktopRunningRef.current = desktopRunning;
   overlayClientCountRef.current = overlayClientCount;
+  const isContinuousStreamActive =
+    settings.trackingMode === 'webcam' ||
+    settings.trackingMode === 'demo' ||
+    settings.trackingMode === 'manual' ||
+    mocapSettings.audioLipSync;
+  continuousStreamActiveRef.current = isContinuousStreamActive;
   const globalCursorRef = useRef<{ nx: number; ny: number } | null>(null);
   const syncChannelRef = useRef<BroadcastChannel | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -358,10 +365,25 @@ export default function App() {
     const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('nano_live2d_studio_sync') : null;
     syncChannelRef.current = ch;
 
+    const applyExpressionLocal = (id: ExpressionId) => {
+      setActiveExpression(id);
+      const preset = EXPRESSION_PRESETS.find((e) => e.id === id);
+      if (!preset) return;
+      setParams((prev) => ({
+        ...prev,
+        angleX: 0,
+        angleY: 0,
+        angleZ: 0,
+        eyeBallX: 0,
+        eyeBallY: 0,
+        ...preset.overrides,
+      }));
+    };
+
     const applyIncomingMessage = (msg: any) => {
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'params' && msg.params) {
-        // Only follow studio stream when desktop pet isn't running its own standalone local webcam/mic
+        // Only follow studio continuous stream when desktop pet isn't running its own standalone local webcam/mic
         if (!faceTrackerRef.current.isRunning() && !audioAnalyzerRef.current.isRunning()) {
           remoteParamsRef.current = msg.params;
           setRemoteSyncActive(true);
@@ -373,6 +395,17 @@ export default function App() {
             setRemoteSyncActive(false);
           }, 700);
         }
+      } else if (msg.type === 'params_stop') {
+        remoteParamsRef.current = null;
+        setRemoteSyncActive(false);
+        if (remoteWatchdogRef.current !== null) {
+          window.clearTimeout(remoteWatchdogRef.current);
+          remoteWatchdogRef.current = null;
+        }
+      } else if (msg.type === 'expression' && typeof msg.id === 'string') {
+        applyExpressionLocal(msg.id as ExpressionId);
+      } else if (msg.type === 'motion' && typeof msg.id === 'string') {
+        setActiveMotion({ id: msg.id as MotionId, startedAt: performance.now() });
       } else if ((msg.type === 'model' || msg.type === 'model_id') && (typeof msg.modelId === 'string' || typeof msg.id === 'string')) {
         const targetId = msg.modelId || msg.id;
         if (msg.customModel && msg.customModel.parts) {
@@ -412,11 +445,19 @@ export default function App() {
       }
     };
 
-    if (isOverlayRoute && ch) {
-      ch.onmessage = (ev) => applyIncomingMessage(ev.data);
+    if (ch) {
+      ch.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (isOverlayRoute) {
+          applyIncomingMessage(msg);
+        } else if (msg.from === 'overlay') {
+          applyIncomingMessage(msg);
+        }
+      };
     }
 
-    // Cross-process SSE live sync (connects Chrome/Safari/Edge Studio <-> Electron Desktop Pet & OBS!)
+    // Cross-process SSE live sync (bidirectional between Web Studio <-> Electron Desktop Pet & OBS!)
     let es: EventSource | null = null;
     if (typeof EventSource !== 'undefined') {
       try {
@@ -426,7 +467,7 @@ export default function App() {
             const msg = JSON.parse(ev.data);
             if (!isOverlayRoute && msg?.type === 'overlay_count') {
               setOverlayClientCount(Number(msg.count) || 0);
-            } else if (isOverlayRoute) {
+            } else {
               applyIncomingMessage(msg);
             }
           } catch {
@@ -456,6 +497,16 @@ export default function App() {
       body: JSON.stringify(payload),
     }).catch(() => {});
   }, []);
+
+  // Notify overlays immediately when continuous mocap/demo/manual streaming stops
+  // so Desktop Pet runs at pure native 60 FPS with zero idle network traffic!
+  useEffect(() => {
+    if (isOverlayRoute) return;
+    if (!isContinuousStreamActive && (overlayClientCount > 0 || desktopRunning)) {
+      syncChannelRef.current?.postMessage({ type: 'params_stop' });
+      pushSyncToServer({ type: 'params_stop' });
+    }
+  }, [isOverlayRoute, isContinuousStreamActive, overlayClientCount, desktopRunning, pushSyncToServer]);
 
   // Broadcast active model & hair adjustments to same-browser tabs AND cross-process Desktop Pet / OBS!
   useEffect(() => {
@@ -615,20 +666,36 @@ export default function App() {
     setParams((prev) => ({ ...prev, [key]: value }));
   }, []);
 
-  const handleSelectExpression = useCallback((id: ExpressionId) => {
-    setActiveExpression(id);
-    const preset = EXPRESSION_PRESETS.find((e) => e.id === id);
-    if (!preset) return;
-    setParams((prev) => ({
-      ...prev,
-      angleX: 0,
-      angleY: 0,
-      angleZ: 0,
-      eyeBallX: 0,
-      eyeBallY: 0,
-      ...preset.overrides,
-    }));
-  }, []);
+  const handleSelectExpression = useCallback(
+    (id: ExpressionId) => {
+      setActiveExpression(id);
+      const preset = EXPRESSION_PRESETS.find((e) => e.id === id);
+      if (!preset) return;
+      setParams((prev) => ({
+        ...prev,
+        angleX: 0,
+        angleY: 0,
+        angleZ: 0,
+        eyeBallX: 0,
+        eyeBallY: 0,
+        ...preset.overrides,
+      }));
+      const from = isOverlayRoute ? 'overlay' : 'master';
+      syncChannelRef.current?.postMessage({ type: 'expression', id, from });
+      pushSyncToServer({ type: 'expression', id, from });
+    },
+    [isOverlayRoute, pushSyncToServer]
+  );
+
+  const handleTriggerMotion = useCallback(
+    (id: MotionId) => {
+      setActiveMotion({ id, startedAt: performance.now() });
+      const from = isOverlayRoute ? 'overlay' : 'master';
+      syncChannelRef.current?.postMessage({ type: 'motion', id, from });
+      pushSyncToServer({ type: 'motion', id, from });
+    },
+    [isOverlayRoute, pushSyncToServer]
+  );
 
   const handleResetParams = useCallback(() => {
     setActiveExpression('normal');
@@ -651,9 +718,13 @@ export default function App() {
       setActiveModelId(preset.id);
       setParams({ ...DEFAULT_RIG_PARAMS });
       setActiveExpression('normal');
+      if (isOverlayRoute) {
+        syncChannelRef.current?.postMessage({ type: 'model', modelId: preset.id, from: 'overlay' });
+        pushSyncToServer({ type: 'model', modelId: preset.id, from: 'overlay' });
+      }
       showToast(tr(`已切换至 ${preset.name}`, `Switched to ${preset.id.includes('pro') ? 'Painterly v3' : 'Cel Edition'}`));
     },
-    [showToast]
+    [isOverlayRoute, pushSyncToServer, showToast, tr]
   );
 
   const handleHideBuiltIn = useCallback(
@@ -938,7 +1009,7 @@ export default function App() {
   if (isOverlayRoute) {
     const hotkeyLabel = window.nanoDesktop?.shortcutLabel || '⌘⇧L';
     const quickCycleExpr = () => {
-      const order: ExpressionId[] = ['normal', 'happy', 'wink', 'tsun', 'surprised'];
+      const order: ExpressionId[] = ['normal', 'happy', 'wink', 'tsun', 'surprised', 'shy_puff', 'sleepy', 'smirk'];
       const next = order[(order.indexOf(activeExpression) + 1) % order.length];
       handleSelectExpression(next);
     };
@@ -1077,11 +1148,14 @@ export default function App() {
         onFpsUpdate={setFps}
         onZoomChange={setZoom}
         onEffectiveParamsSample={(liveP) => {
+          // Only stream continuous 30 Hz poses during active webcam / audio / demo / manual drive!
+          // In idle cursor mode, Desktop Pet runs natively at 60 FPS with zero network overhead,
+          // while expressions/motions/models sync instantly via 1-shot bidirectional events!
+          if (!continuousStreamActiveRef.current) return;
           syncChannelRef.current?.postMessage({ type: 'params', params: liveP });
-          // Cross-process single-camera mocap/lip-sync relay -> Windows/macOS Desktop Pet & OBS (~45Hz)
           if ((overlayClientCountRef.current > 0 || desktopRunningRef.current) && !syncPushInFlightRef.current) {
             const now = performance.now();
-            if (now - lastSyncPushAtRef.current >= 22) {
+            if (now - lastSyncPushAtRef.current >= 32) {
               lastSyncPushAtRef.current = now;
               syncPushInFlightRef.current = true;
               fetch('/api/sync/push', {
@@ -1636,7 +1710,7 @@ export default function App() {
                 <button
                   key={mot.id}
                   type="button"
-                  onClick={() => setActiveMotion({ id: mot.id, startedAt: performance.now() })}
+                  onClick={() => handleTriggerMotion(mot.id)}
                   className={`rounded-lg px-2 py-1 text-[11px] font-medium transition active:scale-[0.97] cursor-pointer whitespace-nowrap ${
                     active ? 'bg-orange-600 text-white shadow-xs' : subtleBtn
                   }`}

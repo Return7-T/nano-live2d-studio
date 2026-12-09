@@ -308,12 +308,17 @@ async function createDesktopAvatarWindow() {
 
   await mainWin.loadURL(targetUrl);
 
-  // Stream global OS cursor position (Windows + macOS + Linux) at 30 Hz
-  // so her eyes & head naturally look toward your cursor anywhere on screen!
+  // Stream global OS cursor position (Windows + macOS + Linux) at 30 Hz ONLY when cursor actually moved
+  // (avoids unnecessary IPC wakeups while keeping eye gaze silky responsive!)
+  let lastCursorX = -99999;
+  let lastCursorY = -99999;
   cursorTimer = setInterval(() => {
-    if (!mainWin || mainWin.isDestroyed()) return;
+    if (!mainWin || mainWin.isDestroyed() || !mainWin.isVisible()) return;
     try {
       const pt = screen.getCursorScreenPoint();
+      if (pt.x === lastCursorX && pt.y === lastCursorY) return;
+      lastCursorX = pt.x;
+      lastCursorY = pt.y;
       const b = mainWin.getBounds();
       const disp = screen.getDisplayMatching(b).workArea;
       const cx = b.x + b.width * 0.5;

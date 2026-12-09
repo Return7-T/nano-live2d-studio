@@ -194,12 +194,14 @@ let latestSyncState: {
   params: Record<string, unknown> | null;
   modelId: string | null;
   customModel: Record<string, unknown> | null;
+  expression: string | null;
   hairAdjust: Record<string, { offsetX?: number; offsetY?: number; scale?: number }> | null;
   updatedAt: number;
 } = {
   params: null,
   modelId: null,
   customModel: null,
+  expression: null,
   hairAdjust: null,
   updatedAt: 0,
 };
@@ -215,16 +217,24 @@ function notifyMastersOverlayCount() {
   }
 }
 
-function broadcastToOverlays(msg: Record<string, unknown>) {
-  if (overlaySyncClients.size === 0) return;
+function broadcastToSet(set: Set<express.Response>, msg: Record<string, unknown>) {
+  if (set.size === 0) return;
   const payload = `data: ${JSON.stringify(msg)}\n\n`;
-  for (const res of overlaySyncClients) {
+  for (const res of set) {
     try {
       res.write(payload);
     } catch {
-      overlaySyncClients.delete(res);
+      set.delete(res);
     }
   }
+}
+
+function broadcastToOverlays(msg: Record<string, unknown>) {
+  broadcastToSet(overlaySyncClients, msg);
+}
+
+function broadcastToMasters(msg: Record<string, unknown>) {
+  broadcastToSet(masterSyncClients, msg);
 }
 
 app.get('/api/sync/stream', (req, res) => {
@@ -250,6 +260,9 @@ app.get('/api/sync/stream', (req, res) => {
           customModel: latestSyncState.customModel,
         })}\n\n`
       );
+    }
+    if (latestSyncState.expression) {
+      res.write(`data: ${JSON.stringify({ type: 'expression', id: latestSyncState.expression })}\n\n`);
     }
     if (latestSyncState.hairAdjust && latestSyncState.modelId) {
       res.write(
@@ -291,18 +304,32 @@ app.post('/api/sync/push', (req, res) => {
     return;
   }
   const type = body.type;
+  const from = body.from === 'overlay' ? 'overlay' : 'master';
   if (type === 'params' && body.params) {
     latestSyncState.params = body.params;
     latestSyncState.updatedAt = Date.now();
     broadcastToOverlays({ type: 'params', params: body.params });
+  } else if (type === 'params_stop') {
+    latestSyncState.params = null;
+    latestSyncState.updatedAt = 0;
+    broadcastToOverlays({ type: 'params_stop' });
+  } else if (type === 'expression' && typeof body.id === 'string') {
+    latestSyncState.expression = body.id;
+    if (from === 'overlay') broadcastToMasters({ type: 'expression', id: body.id });
+    else broadcastToOverlays({ type: 'expression', id: body.id });
+  } else if (type === 'motion' && typeof body.id === 'string') {
+    if (from === 'overlay') broadcastToMasters({ type: 'motion', id: body.id });
+    else broadcastToOverlays({ type: 'motion', id: body.id });
   } else if (type === 'model' && typeof body.modelId === 'string') {
     latestSyncState.modelId = body.modelId;
     latestSyncState.customModel = body.customModel || null;
-    broadcastToOverlays({
+    const msg = {
       type: 'model',
       modelId: body.modelId,
       customModel: body.customModel || null,
-    });
+    };
+    if (from === 'overlay') broadcastToMasters(msg);
+    else broadcastToOverlays(msg);
   } else if (type === 'hair_adjust' && body.patches) {
     latestSyncState.hairAdjust = body.patches;
     broadcastToOverlays({

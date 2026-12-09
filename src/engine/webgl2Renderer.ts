@@ -283,6 +283,22 @@ export class Live2DWebGL2Renderer {
 
   private partCache = new Map<string, LoadedPartGPU>();
   private loadingKeys = new Set<string>();
+  private cachedPartsRef: RigPart[] | null = null;
+  private cachedSortedParts: RigPart[] = [];
+  private loadedById = new Map<string, LoadedPartGPU>();
+  private loadedByRole = new Map<string, LoadedPartGPU>();
+  private activeOrdered: LoadedPartGPU[] = [];
+  private stateMap = new Map<
+    string,
+    { opacity: number; cheekBlush: number; sparkleBoost: number; cheekL: [number, number]; cheekR: [number, number] }
+  >();
+  private lastRenderSnapshot: {
+    model: AvatarModel;
+    params: RigParams;
+    phys: PhysicsOutputs;
+    camera: CameraTransform;
+    options: RenderOptions;
+  } | null = null;
   private warpDx = new Float32Array(16);
   private warpDy = new Float32Array(16);
   private disposed = false;
@@ -294,7 +310,8 @@ export class Live2DWebGL2Renderer {
       antialias: true,
       premultipliedAlpha: true,
       stencil: true,
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
+      powerPreference: 'high-performance',
     });
     if (!gl) {
       throw new Error('当前浏览器不支持 WebGL2（需要硬件加速与 Stencil 缓冲）。');
@@ -477,6 +494,10 @@ export class Live2DWebGL2Renderer {
   }
 
   public captureSnapshot(): string {
+    if (this.lastRenderSnapshot) {
+      const s = this.lastRenderSnapshot;
+      this.render(s.model, s.params, s.phys, s.camera, s.options);
+    }
     return this.canvas.toDataURL('image/png');
   }
 
@@ -494,6 +515,8 @@ export class Live2DWebGL2Renderer {
     const vh = this.canvas.height;
     if (vw === 0 || vh === 0) return;
 
+    this.lastRenderSnapshot = { model, params, phys, camera, options };
+
     gl.viewport(0, 0, vw, vh);
     gl.clearStencil(0);
     gl.clearColor(0, 0, 0, 0);
@@ -509,12 +532,20 @@ export class Live2DWebGL2Renderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    const sortedParts = [...model.parts].sort((a, b) => a.zIndex - b.zIndex);
-    const loadedById = new Map<string, LoadedPartGPU>();
-    const loadedByRole = new Map<string, LoadedPartGPU>();
-    const activeOrdered: LoadedPartGPU[] = [];
+    if (this.cachedPartsRef !== model.parts) {
+      this.cachedPartsRef = model.parts;
+      this.cachedSortedParts = [...model.parts].sort((a, b) => a.zIndex - b.zIndex);
+    }
 
-    for (const part of sortedParts) {
+    const loadedById = this.loadedById;
+    const loadedByRole = this.loadedByRole;
+    const activeOrdered = this.activeOrdered;
+    loadedById.clear();
+    loadedByRole.clear();
+    activeOrdered.length = 0;
+
+    for (let i = 0; i < this.cachedSortedParts.length; i++) {
+      const part = this.cachedSortedParts[i];
       const gpu = this.partCache.get(`${part.id}::${part.imageUrl}`);
       if (!gpu) continue;
       gpu.meta = part;
@@ -533,24 +564,28 @@ export class Live2DWebGL2Renderer {
     const hasClosedR = loadedByRole.has('eye_r_closed');
     const hasArms = loadedByRole.has('arm_l') || loadedByRole.has('arm_r');
 
-    // Step 1: Deform all meshes once so stencil masks use exact deformed geometry
-    const stateMap = new Map<
-      string,
-      { opacity: number; cheekBlush: number; sparkleBoost: number; cheekL: [number, number]; cheekR: [number, number] }
-    >();
+    // Step 1: Deform visible meshes once & upload VBO ONCE per frame (eliminates redundant GPU uploads on stencil/shadow passes!)
+    const stateMap = this.stateMap;
+    stateMap.clear();
 
-    for (const gpu of activeOrdered) {
-      stateMap.set(
-        gpu.meta.id,
-        this.deformPart(gpu, model.landmarks, W, H, params, phys, nowSec, {
-          hasPoutLayer,
-          hasScleraL,
-          hasScleraR,
-          hasClosedL,
-          hasClosedR,
-          hasArms,
-        })
-      );
+    const deformFlags = {
+      hasPoutLayer,
+      hasScleraL,
+      hasScleraR,
+      hasClosedL,
+      hasClosedR,
+      hasArms,
+    };
+
+    for (let i = 0; i < activeOrdered.length; i++) {
+      const gpu = activeOrdered[i];
+      if (!gpu.meta.visible) continue;
+      const st = this.deformPart(gpu, model.landmarks, W, H, params, phys, nowSec, deformFlags);
+      stateMap.set(gpu.meta.id, st);
+      if (st.opacity > 0.004) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, gpu.vertexBuffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, gpu.deformedPositions);
+      }
     }
 
     const yawNorm = params.angleX / 30;
@@ -695,7 +730,6 @@ export class Live2DWebGL2Renderer {
   ): void {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, gpu.vertexBuffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, gpu.deformedPositions);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 

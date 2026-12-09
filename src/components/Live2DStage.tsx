@@ -321,6 +321,7 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
       let fpsFrames = 0;
       let fpsLastReport = performance.now();
       let lastUiSync = 0;
+      let lastRemoteEmit = 0;
 
       // Auto-blink state machine (asymmetric anime blink: crisp 65ms close -> airy 115ms lift!)
       let nextBlinkAt = performance.now() + 2200;
@@ -336,7 +337,9 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
 
       const handleResize = () => {
         const rect = container.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        // Keep desktop pet crisp while trimming GPU fill-rate by ~44% when both Web & Desktop Pet run side-by-side
+        const maxDpr = overlayMode ? 1.5 : 2;
+        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
         renderer.resize(rect.width, rect.height, dpr);
       };
       handleResize();
@@ -602,11 +605,24 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
           }
         }
 
-        // 6) Exponential smoothing (bypasses lag in webcam mode because One-Euro filter already smoothed!)
+        // 6) Exponential smoothing (bypasses lag in webcam mode; uses silky 60FPS interpolation when driven by 30Hz remote sync!)
         const isLiveWebcam = s.trackingMode === 'webcam' && mocapTelemetry?.faceDetected;
-        const lerpFast = isLiveWebcam ? 1 - Math.exp(-36 * dt) : 1 - Math.exp(-19 * dt);
-        const lerpMed = isLiveWebcam ? 1 - Math.exp(-26 * dt) : 1 - Math.exp(-12 * dt);
-        const lerpHead = isLiveWebcam ? 1 - Math.exp(-24 * dt) : 1 - Math.exp(-9 * dt);
+        const isRemoteDriven = Boolean(remote);
+        const lerpFast = isLiveWebcam
+          ? 1 - Math.exp(-36 * dt)
+          : isRemoteDriven
+          ? 1 - Math.exp(-24 * dt)
+          : 1 - Math.exp(-19 * dt);
+        const lerpMed = isLiveWebcam
+          ? 1 - Math.exp(-26 * dt)
+          : isRemoteDriven
+          ? 1 - Math.exp(-20 * dt)
+          : 1 - Math.exp(-12 * dt);
+        const lerpHead = isLiveWebcam
+          ? 1 - Math.exp(-24 * dt)
+          : isRemoteDriven
+          ? 1 - Math.exp(-20 * dt)
+          : 1 - Math.exp(-9 * dt);
         const sp = smoothParamsRef.current;
 
         sp.angleX += (target.angleX - sp.angleX) * lerpHead;
@@ -675,13 +691,23 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
         // 7c) Push 60 FPS live parameter + physics telemetry directly into DOM-ref subscriber (zero React re-renders!)
         onLiveFrameRef?.current?.(sp, physOut);
 
+        // 7d) Emit 30 Hz sync stream independently from 90ms React UI throttle for silky cross-process mocap!
+        if (onEffectiveParamsSample && now - lastRemoteEmit >= 32) {
+          lastRemoteEmit = now;
+          onEffectiveParamsSample({ ...sp });
+        }
+
         // 8) Render WebGL2 3-Pass Stencil & 4x4 Bezier Frame
-        renderer.render(modelRef.current, sp, physOut, cameraRef.current, {
-          showMesh: s.showMesh,
-          highlightedPartId: highlightedRef.current,
-          bangsShadow: s.bangsShadow,
-          eyeThroughBangs: s.eyeThroughBangs,
-        });
+        // Skip redundant GPU rendering when main Studio tab is completely hidden in background (frees 100% GPU for Desktop Pet!)
+        const skipHiddenRender = !overlayMode && document.hidden && !pipActiveRef.current;
+        if (!skipHiddenRender) {
+          renderer.render(modelRef.current, sp, physOut, cameraRef.current, {
+            showMesh: s.showMesh,
+            highlightedPartId: highlightedRef.current,
+            bangsShadow: s.bangsShadow,
+            eyeThroughBangs: s.eyeThroughBangs,
+          });
+        }
 
         // 8b) Composite into Always-On-Top Presenter PiP canvas (smart bust-up framing for streamer overlay!)
         if (pipActiveRef.current && pipCanvasRef.current && canvas.width > 0 && canvas.height > 0) {
@@ -726,7 +752,6 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
           if (s.editLandmarks) {
             setCameraOverlay({ ...cameraRef.current });
           }
-          onEffectiveParamsSample?.({ ...sp });
           if (mocapTelemetry) onTelemetrySample?.(mocapTelemetry);
         }
       };
