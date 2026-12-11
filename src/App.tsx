@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowsLeftRight,
   ArrowSquareOut,
   BoundingBox,
   Camera,
@@ -89,8 +90,10 @@ interface NanoDesktopBridge {
   isDesktop: boolean;
   platform?: string;
   shortcutLabel?: string;
+  swapShortcutLabel?: string;
   moveWindowBy: (dx: number, dy: number) => void;
   resizeWindowBy: (factor: number) => void;
+  swapScreenSide?: () => void;
   setClickThrough: (locked: boolean) => void;
   closeWindow: () => void;
   onGlobalCursor: (cb: (pt: { nx: number; ny: number }) => void) => () => void;
@@ -685,7 +688,12 @@ export default function App() {
     }
 
     if (!videoRef.current) return;
-    setMocapPodOpen(true);
+    if (!isOverlayRoute) {
+      setMocapPodOpen(true);
+    } else {
+      remoteParamsRef.current = null;
+      setRemoteSyncActive(false);
+    }
     setTelemetry((t) => ({ ...t, loading: true, error: undefined }));
     try {
       await tracker.start(videoRef.current);
@@ -693,14 +701,20 @@ export default function App() {
       setTelemetry((t) => ({ ...t, active: true, loading: false, error: undefined }));
       showToast(tr('本地 MediaPipe 52-ARKit 面捕已开启', 'Local MediaPipe 52-ARKit tracking active'));
     } catch (err: any) {
+      const rawMsg = err?.message || '摄像头开启失败，请检查系统摄像头权限';
+      const friendlyMsg =
+        isOverlayRoute && /in use|busy|NotReadableError/i.test(rawMsg)
+          ? tr('摄像头已被主网页占用（桌宠已自动同步主站面捕，无需重复开启）', 'Camera in use by Studio (Desktop Pet auto-syncs from Studio)')
+          : rawMsg;
       setTelemetry((t) => ({
         ...t,
         active: false,
         loading: false,
-        error: err?.message || '摄像头开启失败，请检查浏览器权限',
+        error: friendlyMsg,
       }));
+      showToast(friendlyMsg);
     }
-  }, [showToast]);
+  }, [isOverlayRoute, showToast, tr]);
 
   const handleToggleAudio = useCallback(async () => {
     const audio = audioAnalyzerRef.current;
@@ -1182,6 +1196,7 @@ export default function App() {
   // ZERO-UI PURE TRANSPARENT / CHROMA OVERLAY & CROSS-PLATFORM BORDERLESS DESKTOP AVATAR MODE
   if (isOverlayRoute) {
     const hotkeyLabel = window.nanoDesktop?.shortcutLabel || '⌘⇧L';
+    const swapHotkeyLabel = window.nanoDesktop?.swapShortcutLabel || '⌘⇧S';
     const quickCycleExpr = () => {
       const order: ExpressionId[] = [
         'normal',
@@ -1207,8 +1222,14 @@ export default function App() {
 
     return (
       <div className="group relative w-full min-h-[100dvh] h-[100dvh] overflow-hidden bg-transparent">
-        {/* Hidden video element enables standalone 52-ARKit webcam face tracking when main Studio isn't open */}
-        <video ref={videoRef} playsInline muted className="hidden" />
+        {/* Non-hidden micro-sized invisible video element so Chromium/Electron NEVER suspends webcam decoding */}
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          autoPlay
+          className="fixed bottom-0 right-0 w-16 h-12 opacity-[0.001] pointer-events-none"
+        />
 
         <Live2DStage
           ref={stageRef}
@@ -1236,12 +1257,12 @@ export default function App() {
 
         {/* Hover-only ultra-minimal micro-control pill (auto-compacts & scales smoothly when pet is shrunk!) */}
         {isDesktopRoute && !desktopClickThrough && (() => {
-          const compactBar = desktopViewportW < 365;
-          const hideExprText = desktopViewportW < 255;
+          const compactBar = desktopViewportW < 400;
+          const hideExprText = desktopViewportW < 285;
           const estBarW = compactBar
-            ? (hideExprText ? 176 : 216) + (remoteSyncActive ? 20 : 0)
-            : (remoteSyncActive ? 358 : 286);
-          const barScale = Math.max(0.72, Math.min(1, (desktopViewportW - 16) / estBarW));
+            ? (hideExprText ? 210 : 254) + (remoteSyncActive ? 22 : 0)
+            : (remoteSyncActive ? 412 : 344);
+          const barScale = Math.max(0.7, Math.min(1, (desktopViewportW - 16) / estBarW));
           return (
             <div className="fixed bottom-2.5 inset-x-0 z-40 flex justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none">
               <div
@@ -1279,14 +1300,19 @@ export default function App() {
                 </button>
                 <button
                   type="button"
+                  disabled={telemetry.loading}
                   onClick={() => void handleToggleWebcam()}
                   title={tr('独立开启摄像头面捕（主站已开面捕时无需重复开启）', 'Toggle standalone webcam tracking (auto-synced from Studio if open)')}
-                  className={`inline-flex items-center gap-1 rounded-full ${compactBar ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition ${
+                  className={`inline-flex items-center gap-1 rounded-full ${compactBar ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-semibold cursor-pointer whitespace-nowrap transition disabled:opacity-70 ${
                     telemetry.active ? 'bg-orange-600 text-white' : 'hover:bg-white/15'
                   }`}
                 >
-                  <VideoCamera className="w-3.5 h-3.5" weight={telemetry.active ? 'fill' : 'regular'} />
-                  {!compactBar && tr('面捕', 'Cam')}
+                  {telemetry.loading ? (
+                    <SpinnerGap className="w-3.5 h-3.5 animate-spin text-orange-400" />
+                  ) : (
+                    <VideoCamera className="w-3.5 h-3.5" weight={telemetry.active ? 'fill' : 'regular'} />
+                  )}
+                  {!compactBar && (telemetry.loading ? tr('加载中', 'Load') : tr('面捕', 'Cam'))}
                 </button>
                 <button
                   type="button"
@@ -1296,6 +1322,15 @@ export default function App() {
                 >
                   <Smiley className="w-3.5 h-3.5 text-orange-400" />
                   {!hideExprText && exprLabel(activeExpression)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.nanoDesktop?.swapScreenSide?.()}
+                  title={tr(`一键换边（左 ⇄ 右，避开右下角确认按钮 · ${swapHotkeyLabel}）`, `Swap screen side Left ⇄ Right (${swapHotkeyLabel})`)}
+                  className={`inline-flex items-center gap-1 rounded-full ${compactBar ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-medium hover:bg-white/15 cursor-pointer whitespace-nowrap`}
+                >
+                  <ArrowsLeftRight className="w-3.5 h-3.5 text-sky-400" />
+                  {!compactBar && tr('换边', 'Side')}
                 </button>
                 <button
                   type="button"

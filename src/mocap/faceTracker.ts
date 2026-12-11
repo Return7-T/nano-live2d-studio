@@ -196,7 +196,14 @@ export class MediaPipeFaceTracker {
   }
 
   public step(settings: MocapSettings): { params: Partial<RigParams> | null; telemetry: MocapTelemetry } {
-    if (!this.running || !this.video || !this.landmarker || this.video.readyState < 2) {
+    if (
+      !this.running ||
+      !this.video ||
+      !this.landmarker ||
+      this.video.readyState < 2 ||
+      this.video.videoWidth === 0 ||
+      this.video.videoHeight === 0
+    ) {
       return {
         params: null,
         telemetry: {
@@ -248,7 +255,28 @@ export class MediaPipeFaceTracker {
       this.fpsTimestamp = now;
     }
 
-    const result = this.landmarker.detectForVideo(this.video, now);
+    let result;
+    try {
+      result = this.landmarker.detectForVideo(this.video, now);
+    } catch {
+      return {
+        params: Object.keys(this.smoothed).length > 0 ? this.smoothed : null,
+        telemetry: {
+          active: true,
+          loading: false,
+          fps: this.currentFps,
+          faceDetected: this.latestLandmarks.length > 0,
+          confidence: 0,
+          headYaw: this.smoothed.angleX ?? 0,
+          headPitch: this.smoothed.angleY ?? 0,
+          headRoll: this.smoothed.angleZ ?? 0,
+          jawOpen: this.smoothed.mouthOpenY ?? 0,
+          eyeBlinkL: 0,
+          eyeBlinkR: 0,
+          audioLevel: 0,
+        },
+      };
+    }
     if (!result.faceLandmarks || result.faceLandmarks.length === 0) {
       this.latestLandmarks = [];
       return {

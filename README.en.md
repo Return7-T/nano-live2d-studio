@@ -176,6 +176,7 @@ Float your Live2D avatar directly over PowerPoint, VS Code, browsers, or screen 
 | :--- | :--- | :--- |
 | Move avatar | Left-drag anywhere on avatar | Left-drag anywhere on avatar |
 | Resize avatar | Mouse wheel scroll on avatar | Trackpad / mouse wheel scroll |
+| One-click swap side (Left ⇄ Right) | Click **Side** or `Ctrl + Shift + S` | Click **Side** or `Cmd + Shift + S` |
 | Toggle click-through lock | `Ctrl + Shift + L` (or System Tray) | `Cmd + Shift + L` (or Menu Bar Tray) |
 | Hover micro-toolbar | Hover mouse over avatar | Hover mouse over avatar |
 | Right-click system tray | Taskbar notification tray icon | Top menu bar orange badge |

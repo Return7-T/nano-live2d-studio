@@ -1627,11 +1627,25 @@ export class Live2DWebGL2Renderer {
         const tailDepthY = (flags.glueEnabled ? 0.36 : 0.10) * (1 - tailBlend) + -0.22 * tailBlend;
         [x, y] = transformHeadPoint(x, y, tailDepthX, tailDepthY, 0.048);
       } else if (role === 'ear_l' || role === 'ear_r') {
-        const side = role === 'ear_l' ? 1 : -1; // ear_l = viewer's RIGHT (+1), ear_r = viewer's LEFT (-1)
-        const pivX = gpu.meta.pivot.x * W;
-        // Far ear (ax * side > 0) narrows as it turns behind the head; near ear opens up!
-        x = pivX + (x - pivX) * Math.max(0.58, 1 - ax * side * 0.24);
-        [x, y] = transformHeadPoint(x, y, -0.32, -0.18, 0.04);
+        const isL = role === 'ear_l'; // ear_l = viewer's RIGHT (+1), ear_r = viewer's LEFT (-1)
+        const side = isL ? 1 : -1;
+        // Anchor horizontal foreshortening directly on the INNER cheek-attachment edge so the ear NEVER separates!
+        const anchorX = isL ? B.x : B.x + B.w;
+        const attachT = isL ? 1 - u : u; // 1 at cheek attachment edge, 0 at outer ear tip
+        const isNearEar = ax * side < 0;
+        const earScaleX = clamp(1 - ax * side * 0.28, 0.56, 1.06);
+        x = anchorX + (x - anchorX) * earScaleX;
+        // Tuck near ear firmly behind head_base cheek contour (zIndex 28 < head_base 35 -> ZERO overlap, ZERO white gap!)
+        const cheekTuck = -side * Math.abs(ax) * (isNearEar ? 9.5 : 5.2) * scale;
+        const [gwx, gwy] = sampleHeadGlueWarp(bx, by);
+        const glueW = flags.glueEnabled ? 0.65 + 0.35 * attachT : 0;
+        x += cheekTuck + gwx * glueW;
+        y += gwy * glueW;
+        // Match head_base cheek depth (+0.42) on the inner seam so EVERY model (painterly & cel) stays 100% sealed at ±30°!
+        const outerDepthX = flags.glueEnabled ? (isNearEar ? 0.34 : 0.16) : -0.18;
+        const earDepthX = outerDepthX + (0.42 - outerDepthX) * attachT;
+        const earDepthY = 0.28 + 0.08 * attachT;
+        [x, y] = transformHeadPoint(x, y, earDepthX, earDepthY, 0.055);
       } else if (role === 'head_base') {
         const [wx, wy] = evalBezier4x4(u, v, this.warpDx, this.warpDy);
         x += wx;
