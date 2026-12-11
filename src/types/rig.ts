@@ -90,21 +90,6 @@ export interface AvatarLandmarks {
   hasLongBackHair?: boolean;
 }
 
-export interface PartColorGrade {
-  /** Live2D Multiply Color RGB in [0..1] (default [1, 1, 1] = identity). */
-  multiply: [number, number, number];
-  /** Live2D Screen Color RGB in [0..1] (default [0, 0, 0] = identity). */
-  screen: [number, number, number];
-}
-
-export type ColorGradeScope = 'global' | 'hair' | 'body' | 'eyes' | 'face';
-
-export interface ColorGradingState {
-  presetId: string;
-  global: PartColorGrade;
-  groups: Partial<Record<'hair' | 'body' | 'eyes' | 'face', PartColorGrade>>;
-}
-
 export interface DynamicZRule {
   param: 'angleX' | 'angleY';
   threshold: number;
@@ -141,9 +126,6 @@ export interface RigPart {
   clipBy?: string;
   /** When true, inverts the clipping mask (draws outside the mask silhouette instead of inside). */
   invertMask?: boolean;
-  /** Optional per-part Multiply / Screen tint override. */
-  multiplyColor?: [number, number, number];
-  screenColor?: [number, number, number];
   /** Optional angle-driven dynamic draw order rule (Live2D Dynamic Draw Order). */
   dynamicZ?: DynamicZRule;
   /** Optional user fine-tune pixel offsets & uniform scale (e.g. from Hair Fit Adjuster). */

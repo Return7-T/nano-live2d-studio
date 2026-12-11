@@ -160,6 +160,13 @@ export const MocapPod: React.FC<MocapPodProps> = ({
             <span>{tr('100% 浏览器本地推理，视频永不上传', '100% local in-browser tracking · zero video upload')}</span>
           </div>
         )}
+        {telemetry.active && telemetry.faceDetected && (
+          <div className="absolute bottom-1.5 inset-x-1.5 flex items-center justify-between rounded-lg bg-zinc-950/75 px-2 py-0.5 font-mono-num text-[9.5px] text-zinc-200 backdrop-blur-xs pointer-events-none">
+            <span>X {telemetry.headYaw >= 0 ? '+' : ''}{telemetry.headYaw.toFixed(0)}°</span>
+            <span>Y {telemetry.headPitch >= 0 ? '+' : ''}{telemetry.headPitch.toFixed(0)}°</span>
+            <span>Z {telemetry.headRoll >= 0 ? '+' : ''}{telemetry.headRoll.toFixed(0)}°</span>
+          </div>
+        )}
       </div>
 
       {telemetry.error && (

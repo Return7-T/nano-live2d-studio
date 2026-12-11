@@ -43,11 +43,10 @@ Turn any 2D illustration into a 38-layer, 60 FPS animated Live2D VTuber avatar u
 - **60 FPS Full-Stack WebGL2 Live2D Engine (All 16 Core Live2D Techniques)**
   - **Spherical 4×4 Warp Deformer & Bilinear 4-Corner Synthesis**: True facial depth differential + `ax × ay` diagonal corner synthesis, paired with an interactive **3×3 XY Corner Pad**, **diamond Keyform snap nodes**, live **Warp/Rotation Deformer visualization**, and **alpha-pruned ArtMesh**.
   - **Boundary Seam Glue + Dynamic Draw Order + Clipping Masks**: Welds chin-to-neck, hair-root-to-crown, and shoulder seams against cracking at extreme angles; auto-swaps far-side ears/side-hair behind the face on deep head turns; triple-pass WebGL2 Stencil clipping masks with custom per-layer mask rebinding & invert mask.
-  - **Multiply Color & Screen Color Real-Time Recolor & Lighting**: Live2D Cubism 4.2-style per-group & global Multiply/Screen shader grading for zero-re-render hair/outfit recoloring and studio lighting presets (Original / Sakura Hair / Frost Silver / Crimson Outfit / Golden Sunset / Cyber Neon), synced live to the Desktop Pet.
   - **Multi-Segment Pendulum Physics & Organic Idle**: 12 damped pendulum chains (hair, twin-tails, ahoge, eye-jelly, raglan arms, bust bounce) with 4 physics presets and 3 auto-blink cadences.
 - **Local Real-Time 52-ARKit Face Tracking & 5-Vowel Audio Lip-Sync**
   - Runs 100% locally in-browser via **MediaPipe Face Landmarker** (52 ARKit blendshapes + head 3D pose + vertical float) with One-Euro low-latency filtering and privacy point-cloud mode.
-  - Multi-band formant **5-vowel (A/I/U/E/O) lip-sync** from either live microphone or **uploaded local audio files (MP3/WAV)** with a real-time 12-bar spectrum meter and 9 mutually exclusive expressions (including anime Troubled / `困り顔` with expression-linked mood tint).
+  - Multi-band formant **5-vowel (A/I/U/E/O) lip-sync** from either live microphone or **uploaded local audio files (MP3/WAV)** with a real-time 12-bar spectrum meter and 9 mutually exclusive expressions (including anime Troubled / `困り顔`).
 - **Single-Camera Cross-Process Sync (Web Studio + Desktop Pet + OBS)**
   - Start your webcam/microphone **once** in the web Studio and drive the web preview, the transparent **Windows / macOS Electron desktop pet**, and **OBS Browser Sources** simultaneously at real-time frame rate over a local SSE sync bus — avoiding Windows DirectShow single-process camera locks.
 - **Cross-Platform Borderless Transparent Desktop Pet (Windows & macOS)**

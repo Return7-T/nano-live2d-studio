@@ -2,11 +2,9 @@ import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type {
   AvatarLandmarks,
   AvatarModel,
-  ColorGradingState,
   MocapSettings,
   MocapTelemetry,
   MotionId,
-  PartColorGrade,
   PhysicsOutputs,
   RigParams,
   ViewerSettings,
@@ -35,8 +33,6 @@ interface Live2DStageProps {
   manualParams: RigParams;
   settings: ViewerSettings;
   mocapSettings: MocapSettings;
-  colorGrading?: ColorGradingState;
-  expressionTint?: PartColorGrade | null;
   faceTrackerRef: React.MutableRefObject<MediaPipeFaceTracker>;
   audioAnalyzerRef: React.MutableRefObject<AudioLipSyncAnalyzer>;
   overlayCanvasRef: React.RefObject<HTMLCanvasElement | null>;
@@ -102,8 +98,6 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
       manualParams,
       settings,
       mocapSettings,
-      colorGrading,
-      expressionTint,
       faceTrackerRef,
       audioAnalyzerRef,
       overlayCanvasRef,
@@ -174,10 +168,6 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
     activeMotionRef.current = activeMotion;
     const highlightedRef = useRef(highlightedPartId);
     highlightedRef.current = highlightedPartId;
-    const colorGradingRef = useRef(colorGrading);
-    colorGradingRef.current = colorGrading;
-    const expressionTintRef = useRef(expressionTint);
-    expressionTintRef.current = expressionTint;
     const onDynamicZChangeRef = useRef(onDynamicZChange);
     onDynamicZChangeRef.current = onDynamicZChange;
     const lastDynamicZKeyRef = useRef('');
@@ -757,8 +747,6 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
             dynamicDrawOrder: s.dynamicDrawOrder,
             bangsShadow: s.bangsShadow,
             eyeThroughBangs: s.eyeThroughBangs,
-            colorGrading: colorGradingRef.current,
-            expressionTint: expressionTintRef.current,
           });
         }
 

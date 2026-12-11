@@ -38,7 +38,6 @@ import type {
   AvatarLandmarks,
   AvatarModel,
   BlinkRate,
-  ColorGradingState,
   ExpressionId,
   HistoryRecordMeta,
   MocapSettings,
@@ -52,9 +51,7 @@ import type {
   ViewerSettings,
 } from './types/rig';
 import {
-  DEFAULT_COLOR_GRADING,
   DEFAULT_RIG_PARAMS,
-  EXPRESSION_COLOR_TINTS,
   EXPRESSION_PRESETS,
   MOTION_PRESETS,
 } from './engine/presets';
@@ -102,7 +99,6 @@ interface NanoDesktopBridge {
 
 const HIDDEN_PRESETS_KEY = 'nano_live2d_hidden_presets_v1';
 const HAIR_ADJUST_KEY = 'nano_live2d_hair_adjust_v1';
-const COLOR_GRADE_KEY = 'nano_live2d_color_grade_v1';
 
 const PHYSICS_PARAM_KEYS = new Set<keyof RigParams>([
   'physicsStrength',
@@ -113,32 +109,6 @@ const PHYSICS_PARAM_KEYS = new Set<keyof RigParams>([
 ]);
 
 type SavedHairAdjustMap = Record<string, Record<string, PartTransformPatch>>;
-
-function loadColorGrading(): ColorGradingState {
-  try {
-    const raw = localStorage.getItem(COLOR_GRADE_KEY);
-    if (!raw) return DEFAULT_COLOR_GRADING;
-    const parsed = JSON.parse(raw);
-    if (parsed && parsed.global?.multiply && parsed.global?.screen) {
-      return {
-        presetId: typeof parsed.presetId === 'string' ? parsed.presetId : 'custom',
-        global: parsed.global,
-        groups: parsed.groups && typeof parsed.groups === 'object' ? parsed.groups : {},
-      };
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return DEFAULT_COLOR_GRADING;
-}
-
-function saveColorGrading(next: ColorGradingState): void {
-  try {
-    localStorage.setItem(COLOR_GRADE_KEY, JSON.stringify(next));
-  } catch {
-    // ignore
-  }
-}
 
 function loadHiddenPresetIds(): string[] {
   try {
@@ -252,7 +222,6 @@ export default function App() {
   const [noModelAvailable, setNoModelAvailable] = useState(false);
 
   const [params, setParams] = useState<RigParams>({ ...DEFAULT_RIG_PARAMS });
-  const [colorGrading, setColorGrading] = useState<ColorGradingState>(() => loadColorGrading());
   const [dynamicZIds, setDynamicZIds] = useState<string[]>([]);
   const [audioFileName, setAudioFileName] = useState<string | null>(null);
   const [audioFilePlaying, setAudioFilePlaying] = useState(false);
@@ -519,8 +488,6 @@ export default function App() {
             }),
           };
         });
-      } else if (msg.type === 'color_grade' && msg.colorGrading) {
-        setColorGrading(msg.colorGrading as ColorGradingState);
       } else if (msg.type === 'engine_flags' && msg.flags && typeof msg.flags === 'object') {
         setSettings((s) => ({
           ...s,
@@ -627,9 +594,7 @@ export default function App() {
     if (Object.keys(hairPatches).length > 0) {
       pushSyncToServer({ type: 'hair_adjust', modelId: model.id, patches: hairPatches });
     }
-    syncChannelRef.current?.postMessage({ type: 'color_grade', colorGrading });
-    pushSyncToServer({ type: 'color_grade', colorGrading });
-  }, [isOverlayRoute, model.id, noModelAvailable, overlayClientCount, builtInPresets, colorGrading, pushSyncToServer]);
+  }, [isOverlayRoute, model.id, noModelAvailable, overlayClientCount, builtInPresets, pushSyncToServer]);
 
   // Load built-in presets + restore active model (respecting user-hidden default presets)
   useEffect(() => {
@@ -818,16 +783,6 @@ export default function App() {
       setSettings((s) => (s.trackingMode === 'cursor' || s.trackingMode === 'demo' ? { ...s, trackingMode: 'manual' } : s));
     }
   }, []);
-
-  const handleColorGradingChange = useCallback(
-    (next: ColorGradingState) => {
-      setColorGrading(next);
-      saveColorGrading(next);
-      syncChannelRef.current?.postMessage({ type: 'color_grade', colorGrading: next });
-      pushSyncToServer({ type: 'color_grade', colorGrading: next });
-    },
-    [pushSyncToServer]
-  );
 
   const handleToggleEngineSetting = useCallback(
     (key: ToggleableSettingKey) => {
@@ -1223,7 +1178,6 @@ export default function App() {
   const currentBgLabel = isEn ? currentBgObj.labelEn : currentBgObj.label;
   const exprLabel = (id: ExpressionId) => (isEn ? EXPR_LABELS[id].en : EXPR_LABELS[id].zh);
   const motionLabel = (id: MotionId) => (isEn ? MOTION_LABELS[id].en : MOTION_LABELS[id].zh);
-  const activeExpressionTint = EXPRESSION_COLOR_TINTS[activeExpression] || null;
 
   // ZERO-UI PURE TRANSPARENT / CHROMA OVERLAY & CROSS-PLATFORM BORDERLESS DESKTOP AVATAR MODE
   if (isOverlayRoute) {
@@ -1262,8 +1216,6 @@ export default function App() {
           manualParams={params}
           settings={settings}
           mocapSettings={mocapSettings}
-          colorGrading={colorGrading}
-          expressionTint={activeExpressionTint}
           faceTrackerRef={faceTrackerRef}
           audioAnalyzerRef={audioAnalyzerRef}
           overlayCanvasRef={overlayCanvasRef}
@@ -1392,8 +1344,6 @@ export default function App() {
         manualParams={params}
         settings={settings}
         mocapSettings={mocapSettings}
-        colorGrading={colorGrading}
-        expressionTint={activeExpressionTint}
         faceTrackerRef={faceTrackerRef}
         audioAnalyzerRef={audioAnalyzerRef}
         overlayCanvasRef={overlayCanvasRef}
@@ -1887,7 +1837,6 @@ export default function App() {
               darkUi={darkUi}
               model={model}
               params={params}
-              colorGrading={colorGrading}
               dynamicZIds={dynamicZIds}
               liveFrameRef={liveFrameRef}
               settings={settings}
@@ -1896,7 +1845,6 @@ export default function App() {
               onParamChange={handleParamChange}
               onBatchParamsChange={handleBatchParamsChange}
               onResetParams={handleResetParams}
-              onColorGradingChange={handleColorGradingChange}
               onToggleSetting={handleToggleEngineSetting}
               onBlinkRateChange={(rate: BlinkRate) => setSettings((s) => ({ ...s, blinkRate: rate }))}
               onTriggerBlinkNow={() => stageRef.current?.triggerBlinkNow()}

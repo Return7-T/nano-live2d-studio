@@ -6,10 +6,9 @@ import {
   CaretDown,
   CaretRight,
   Crosshair,
+  Cube,
   Eye,
   EyeSlash,
-  Cube,
-  Palette,
   SelectionInverse,
   SlidersHorizontal,
   Sparkle,
@@ -19,9 +18,6 @@ import {
 import type {
   AvatarModel,
   BlinkRate,
-  ColorGradeScope,
-  ColorGradingState,
-  PartColorGrade,
   PartGroup,
   PhysicsOutputs,
   RigParams,
@@ -29,10 +25,7 @@ import type {
   ViewerSettings,
 } from '../types/rig';
 import {
-  COLOR_LIGHTING_PRESETS,
-  DEFAULT_COLOR_GRADING,
   DEFAULT_RIG_PARAMS,
-  IDENTITY_COLOR_GRADE,
   PHYSICS_STYLE_PRESETS,
 } from '../engine/presets';
 import { getPartDisplayName, useI18n } from '../i18n';
@@ -53,7 +46,6 @@ interface RightInspectorProps {
   darkUi: boolean;
   model: AvatarModel;
   params: RigParams;
-  colorGrading: ColorGradingState;
   dynamicZIds: string[];
   liveFrameRef: React.MutableRefObject<((params: RigParams, phys: PhysicsOutputs) => void) | null>;
   settings: ViewerSettings;
@@ -62,7 +54,6 @@ interface RightInspectorProps {
   onParamChange: <K extends keyof RigParams>(key: K, value: RigParams[K]) => void;
   onBatchParamsChange: (patch: Partial<RigParams>) => void;
   onResetParams: () => void;
-  onColorGradingChange: (next: ColorGradingState) => void;
   onToggleSetting: (key: ToggleableSettingKey) => void;
   onBlinkRateChange: (rate: BlinkRate) => void;
   onTriggerBlinkNow: () => void;
@@ -75,7 +66,7 @@ interface RightInspectorProps {
   onRegeneratePart: (part: RigPart) => void;
 }
 
-type InspectorTab = 'params' | 'color' | 'layers' | 'engine';
+type InspectorTab = 'params' | 'layers' | 'engine';
 
 interface ParamTrackDef {
   key: keyof RigParams;
@@ -183,17 +174,6 @@ const GROUP_FILTERS: Array<{ id: 'all' | PartGroup; label: string; labelEn: stri
   { id: 'body', label: '身体', labelEn: 'Body' },
 ];
 
-const COLOR_SCOPES: Array<{ id: ColorGradeScope; label: string; labelEn: string }> = [
-  { id: 'global', label: '全局光影', labelEn: 'Global' },
-  { id: 'hair', label: '头发', labelEn: 'Hair' },
-  { id: 'body', label: '服装', labelEn: 'Outfit' },
-  { id: 'eyes', label: '眼睛', labelEn: 'Eyes' },
-  { id: 'face', label: '脸部', labelEn: 'Face' },
-];
-
-const MULTIPLY_SWATCHES = ['#ffffff', '#ff9ec4', '#93c5fd', '#fca5a5', '#fde68a', '#c4b5fd', '#86efac', '#cbd5e1'];
-const SCREEN_SWATCHES = ['#000000', '#4a122e', '#1e3a5f', '#422006', '#2e1065', '#064e3b', '#3f3f46', '#6b1d3b'];
-
 const CORNER_9_POINTS: Array<{ ax: number; ay: number; title: string; titleEn: string }> = [
   { ax: -30, ay: 30, title: '左上角合成', titleEn: 'Top-Left Corner' },
   { ax: 0, ay: 30, title: '正抬头', titleEn: 'Up' },
@@ -210,20 +190,6 @@ interface TrackDomRefs {
   fill: HTMLDivElement | null;
   thumb: HTMLDivElement | null;
   value: HTMLSpanElement | null;
-}
-
-function rgbToHex(rgb: [number, number, number]): string {
-  const toByte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
-  return `#${toByte(rgb[0])}${toByte(rgb[1])}${toByte(rgb[2])}`;
-}
-
-function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return [1, 1, 1];
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  return [Number.isFinite(r) ? r : 1, Number.isFinite(g) ? g : 1, Number.isFinite(b) ? b : 1];
 }
 
 function formatVal(val: number, unit?: string): string {
@@ -261,7 +227,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   darkUi,
   model,
   params,
-  colorGrading,
   dynamicZIds,
   liveFrameRef,
   settings,
@@ -270,7 +235,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   onParamChange,
   onBatchParamsChange,
   onResetParams,
-  onColorGradingChange,
   onToggleSetting,
   onBlinkRateChange,
   onTriggerBlinkNow,
@@ -285,7 +249,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   const { locale, isEn, tr } = useI18n();
   const [tab, setTab] = useState<InspectorTab>('params');
   const [layerFilter, setLayerFilter] = useState<'all' | PartGroup>('all');
-  const [colorScope, setColorScope] = useState<ColorGradeScope>('hair');
   const [expandedMaskPartId, setExpandedMaskPartId] = useState<string | null>(null);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     head: true,
@@ -369,35 +332,6 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
     });
   };
 
-  const getActiveGrade = (scope: ColorGradeScope): PartColorGrade => {
-    if (scope === 'global') return colorGrading.global;
-    return colorGrading.groups[scope] || IDENTITY_COLOR_GRADE;
-  };
-
-  const updateActiveGrade = (scope: ColorGradeScope, patch: Partial<PartColorGrade>) => {
-    const prev = getActiveGrade(scope);
-    const nextGrade: PartColorGrade = {
-      multiply: patch.multiply ?? prev.multiply,
-      screen: patch.screen ?? prev.screen,
-    };
-    if (scope === 'global') {
-      onColorGradingChange({
-        ...colorGrading,
-        presetId: 'custom',
-        global: nextGrade,
-      });
-    } else {
-      onColorGradingChange({
-        ...colorGrading,
-        presetId: 'custom',
-        groups: {
-          ...colorGrading.groups,
-          [scope]: nextGrade,
-        },
-      });
-    }
-  };
-
   const panelCls = darkUi ? 'studio-panel-dark text-zinc-100' : 'studio-panel-light text-zinc-900';
   const subCls = darkUi ? 'text-zinc-400' : 'text-zinc-500';
   const dividerCls = darkUi ? 'border-white/8' : 'border-zinc-900/8';
@@ -409,26 +343,26 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
     .filter((p) => (layerFilter === 'all' ? true : p.group === layerFilter));
 
   const dynamicZSet = new Set(dynamicZIds);
-  const currentGrade = getActiveGrade(colorScope);
-  const mulHex = rgbToHex(currentGrade.multiply);
-  const scrHex = rgbToHex(currentGrade.screen);
-  const hasAnyColorGrading = colorGrading.presetId !== 'original';
 
   return (
     <aside
-      className={`fixed right-4 top-[68px] bottom-[106px] z-20 w-[288px] rounded-2xl border flex flex-col overflow-hidden pointer-events-auto transition-colors ${panelCls}`}
+      className={`fixed right-4 top-[68px] bottom-[106px] z-20 w-[284px] rounded-2xl border flex flex-col overflow-hidden pointer-events-auto transition-colors ${panelCls}`}
     >
-      {/* 4-Tab Header */}
-      <div className={`px-2 pt-2 pb-2 border-b ${dividerCls}`}>
+      {/* 3-Tab Header */}
+      <div className={`px-2.5 pt-2.5 pb-2 border-b ${dividerCls}`}>
         <div
-          className={`grid grid-cols-4 gap-1 p-1 rounded-xl ${
+          className={`grid grid-cols-3 gap-1 p-1 rounded-xl ${
             darkUi ? 'bg-white/[0.05]' : 'bg-zinc-900/[0.05]'
           }`}
         >
           {[
-            { id: 'params' as const, label: tr('参数', 'Params'), icon: SlidersHorizontal },
-            { id: 'color' as const, label: tr('色彩', 'Color'), icon: Palette, dot: hasAnyColorGrading },
-            { id: 'layers' as const, label: tr('图层', 'Layers'), icon: Stack, dot: Boolean(settings.soloPartId || settings.explodedView) },
+            { id: 'params' as const, label: tr('实时参数', 'Params'), icon: SlidersHorizontal },
+            {
+              id: 'layers' as const,
+              label: `${tr('图层', 'Layers')} ${model.parts.length}`,
+              icon: Stack,
+              dot: Boolean(settings.soloPartId || settings.explodedView),
+            },
             { id: 'engine' as const, label: tr('引擎', 'Engine'), icon: Wind },
           ].map((t) => {
             const Icon = t.icon;
@@ -719,195 +653,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
         </div>
       )}
 
-      {/* TAB 2: MULTIPLY COLOR & SCREEN COLOR (#16 乗算色・スクリーン色) */}
-      {tab === 'color' && (
-        <div className="flex-1 overflow-y-auto studio-scroll p-3 space-y-3">
-          <div className="flex items-center justify-between">
-            <span className={`text-[10.5px] font-semibold ${subCls}`}>
-              {tr('正片叠底色 · 滤色 (Live2D 4.2)', 'Multiply & Screen Color')}
-            </span>
-            <button
-              type="button"
-              onClick={() => onColorGradingChange(DEFAULT_COLOR_GRADING)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10.5px] font-medium cursor-pointer ${
-                darkUi
-                  ? 'border-white/12 text-zinc-300 hover:bg-white/8'
-                  : 'border-zinc-900/12 text-zinc-600 hover:bg-zinc-900/5'
-              }`}
-            >
-              <ArrowCounterClockwise className="w-3 h-3" />
-              {tr('还原原画', 'Reset')}
-            </button>
-          </div>
-
-          {/* One-Click Color & Lighting Presets */}
-          <div>
-            <div className={`text-[10.5px] font-semibold mb-1.5 ${subCls}`}>
-              {tr('一键换色与棚内氛围光', 'Color & Lighting Presets')}
-            </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {COLOR_LIGHTING_PRESETS.map((preset) => {
-                const active = colorGrading.presetId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => onColorGradingChange(preset.state)}
-                    className={`flex items-center gap-2 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold transition cursor-pointer ${
-                      active
-                        ? 'border-orange-500 bg-orange-600/15 text-orange-600 dark:text-orange-300'
-                        : subCardCls
-                    }`}
-                  >
-                    <span
-                      className="w-4 h-4 rounded-full border border-white/50 shadow-xs shrink-0"
-                      style={{ background: preset.swatch }}
-                    />
-                    <span className="truncate">{isEn ? preset.labelEn : preset.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Target Part Scope Selector */}
-          <div className={`pt-2.5 border-t ${dividerCls}`}>
-            <div className={`text-[10.5px] font-semibold mb-1.5 ${subCls}`}>
-              {tr('作用部位（互不干扰，实时同步桌宠）', 'Target Scope (Live Synced)')}
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {COLOR_SCOPES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => setColorScope(s.id)}
-                  className={`rounded-lg px-2 py-1 text-[10.5px] font-semibold transition cursor-pointer ${
-                    colorScope === s.id
-                      ? 'bg-orange-600 text-white'
-                      : darkUi
-                      ? 'bg-white/6 text-zinc-300 hover:bg-white/12'
-                      : 'bg-zinc-900/5 text-zinc-600 hover:bg-zinc-900/10'
-                  }`}
-                >
-                  {isEn ? s.labelEn : s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Multiply Color Control (乗算色 — keeps dark lineart & shading intact!) */}
-          <div className={`rounded-xl border p-2.5 space-y-2 ${subCardCls}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[11.5px] font-semibold">{tr('正片叠底色 (Multiply)', 'Multiply Color')}</div>
-                <div className={`text-[9.5px] ${subCls}`}>
-                  {tr('换发色 / 改衣色并保留原画阴影与线稿', 'Recolors hair/outfit while keeping shading')}
-                </div>
-              </div>
-              <input
-                type="color"
-                value={mulHex}
-                onChange={(e) => updateActiveGrade(colorScope, { multiply: hexToRgb(e.target.value) })}
-                className="w-7 h-7 rounded-lg border border-zinc-500/30 bg-transparent cursor-pointer shrink-0"
-              />
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {MULTIPLY_SWATCHES.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  title={hex}
-                  onClick={() => updateActiveGrade(colorScope, { multiply: hexToRgb(hex) })}
-                  className={`w-5 h-5 rounded-full border transition hover:scale-115 cursor-pointer ${
-                    mulHex.toLowerCase() === hex ? 'border-orange-500 ring-2 ring-orange-500/40' : 'border-zinc-500/30'
-                  }`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-[10px]">
-              {(['R', 'G', 'B'] as const).map((ch, i) => (
-                <div key={ch}>
-                  <div className="flex justify-between font-mono-num">
-                    <span className={subCls}>{ch}</span>
-                    <span>{Math.round(currentGrade.multiply[i] * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.2}
-                    max={1.25}
-                    step={0.02}
-                    value={currentGrade.multiply[i]}
-                    onChange={(e) => {
-                      const next: [number, number, number] = [...currentGrade.multiply];
-                      next[i] = parseFloat(e.target.value);
-                      updateActiveGrade(colorScope, { multiply: next });
-                    }}
-                    className="studio-slider w-full"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Screen Color Control (スクリーン色 — lifts shadows for pastel glow / rim light!) */}
-          <div className={`rounded-xl border p-2.5 space-y-2 ${subCardCls}`}>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-[11.5px] font-semibold">{tr('滤色 (Screen)', 'Screen Color')}</div>
-                <div className={`text-[9.5px] ${subCls}`}>
-                  {tr('抬亮暗部，营造粉嫩柔光或赛博氛围光', 'Lifts darks for pastel tint or ambient glow')}
-                </div>
-              </div>
-              <input
-                type="color"
-                value={scrHex}
-                onChange={(e) => updateActiveGrade(colorScope, { screen: hexToRgb(e.target.value) })}
-                className="w-7 h-7 rounded-lg border border-zinc-500/30 bg-transparent cursor-pointer shrink-0"
-              />
-            </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {SCREEN_SWATCHES.map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  title={hex}
-                  onClick={() => updateActiveGrade(colorScope, { screen: hexToRgb(hex) })}
-                  className={`w-5 h-5 rounded-full border transition hover:scale-115 cursor-pointer ${
-                    scrHex.toLowerCase() === hex ? 'border-orange-500 ring-2 ring-orange-500/40' : 'border-zinc-500/30'
-                  }`}
-                  style={{ backgroundColor: hex }}
-                />
-              ))}
-            </div>
-            <div className="grid grid-cols-3 gap-1.5 pt-1 text-[10px]">
-              {(['R', 'G', 'B'] as const).map((ch, i) => (
-                <div key={ch}>
-                  <div className="flex justify-between font-mono-num">
-                    <span className={subCls}>{ch}</span>
-                    <span>{Math.round(currentGrade.screen[i] * 100)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={0.7}
-                    step={0.01}
-                    value={currentGrade.screen[i]}
-                    onChange={(e) => {
-                      const next: [number, number, number] = [...currentGrade.screen];
-                      next[i] = parseFloat(e.target.value);
-                      updateActiveGrade(colorScope, { screen: next });
-                    }}
-                    className="studio-slider w-full"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* TAB 3: LAYER STACK (#01 Exploded, #02 Solo Inpaint Inspect, #11 Clipping Mask Bind, #12 Dynamic Z Badge) */}
+      {/* TAB 2: LAYER STACK (#01 Exploded, #02 Solo Inpaint Inspect, #11 Clipping Mask Bind, #12 Dynamic Z Badge) */}
       {tab === 'layers' && (
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className={`px-3 py-2 border-b ${dividerCls} space-y-1.5`}>

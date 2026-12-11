@@ -1,8 +1,6 @@
 import type {
   AvatarLandmarks,
   AvatarModel,
-  ColorGradingState,
-  PartColorGrade,
   PhysicsOutputs,
   PixelBounds,
   RigParams,
@@ -26,8 +24,6 @@ export interface RenderOptions {
   dynamicDrawOrder?: boolean;
   bangsShadow: boolean;
   eyeThroughBangs: boolean;
-  colorGrading?: ColorGradingState;
-  expressionTint?: PartColorGrade | null;
 }
 
 interface LoadedPartGPU {
@@ -93,8 +89,6 @@ uniform float u_cheekBlush;
 uniform vec2 u_cheekL;
 uniform vec2 u_cheekR;
 uniform float u_sparkleBoost;
-uniform vec3 u_multiplyColor;
-uniform vec3 u_screenColor;
 uniform vec4 u_wireColor;
 uniform int u_mode; // 0 = normal, 1 = wireframe, 2 = stencil mask, 3 = dynamic bangs cast shadow
 
@@ -123,10 +117,6 @@ void main() {
     outColor = vec4(shadowCol * sa, sa);
     return;
   }
-
-  // Live2D Cubism 4.2+ standard Multiply Color & Screen Color compositing
-  c.rgb = c.rgb * u_multiplyColor;
-  c.rgb = clamp(c.rgb + u_screenColor - c.rgb * u_screenColor, 0.0, 1.0);
 
   // Glossy eye jelly & specular highlight boost
   if (u_sparkleBoost > 0.001) {
@@ -366,8 +356,6 @@ export class Live2DWebGL2Renderer {
   private uCheekL: WebGLUniformLocation | null;
   private uCheekR: WebGLUniformLocation | null;
   private uSparkleBoost: WebGLUniformLocation | null;
-  private uMultiplyColor: WebGLUniformLocation | null;
-  private uScreenColor: WebGLUniformLocation | null;
   private uWireColor: WebGLUniformLocation | null;
   private uMode: WebGLUniformLocation | null;
 
@@ -444,8 +432,6 @@ export class Live2DWebGL2Renderer {
     this.uCheekL = gl.getUniformLocation(prog, 'u_cheekL');
     this.uCheekR = gl.getUniformLocation(prog, 'u_cheekR');
     this.uSparkleBoost = gl.getUniformLocation(prog, 'u_sparkleBoost');
-    this.uMultiplyColor = gl.getUniformLocation(prog, 'u_multiplyColor');
-    this.uScreenColor = gl.getUniformLocation(prog, 'u_screenColor');
     this.uWireColor = gl.getUniformLocation(prog, 'u_wireColor');
     this.uMode = gl.getUniformLocation(prog, 'u_mode');
 
@@ -613,71 +599,6 @@ export class Live2DWebGL2Renderer {
     return this.canvas.toDataURL('image/png');
   }
 
-  private resolvePartColorGrade(
-    part: RigPart,
-    grading: ColorGradingState | undefined,
-    expressionTint: PartColorGrade | null | undefined
-  ): { mul: [number, number, number]; scr: [number, number, number] } {
-    let mr = 1;
-    let mg = 1;
-    let mb = 1;
-    let sr = 0;
-    let sg = 0;
-    let sb = 0;
-
-    const applyGrade = (g: PartColorGrade | undefined, weight = 1) => {
-      if (!g) return;
-      const m0 = 1 + (g.multiply[0] - 1) * weight;
-      const m1 = 1 + (g.multiply[1] - 1) * weight;
-      const m2 = 1 + (g.multiply[2] - 1) * weight;
-      mr *= m0;
-      mg *= m1;
-      mb *= m2;
-      const s0 = g.screen[0] * weight;
-      const s1 = g.screen[1] * weight;
-      const s2 = g.screen[2] * weight;
-      sr = sr + s0 - sr * s0;
-      sg = sg + s1 - sg * s1;
-      sb = sb + s2 - sb * s2;
-    };
-
-    if (grading) {
-      applyGrade(grading.global, 1);
-      const r = part.role;
-      if (r.startsWith('eye_') || r.startsWith('brow_')) {
-        // Keep sclera whites & specular highlights luminous while richly tinting iris/lashes
-        const eyeW =
-          r.includes('sclera') || r.includes('highlight') ? 0.28 : 1.0;
-        applyGrade(grading.groups.eyes, eyeW);
-      } else if (part.group === 'hair') {
-        applyGrade(grading.groups.hair, 1);
-      } else if (part.group === 'body') {
-        applyGrade(grading.groups.body, 1);
-      } else if (part.group === 'head' || part.group === 'face') {
-        applyGrade(grading.groups.face, 1);
-      }
-    }
-
-    if (part.multiplyColor || part.screenColor) {
-      applyGrade(
-        {
-          multiply: part.multiplyColor ?? [1, 1, 1],
-          screen: part.screenColor ?? [0, 0, 0],
-        },
-        1
-      );
-    }
-
-    if (expressionTint && (part.role === 'head_base' || part.group === 'face')) {
-      applyGrade(expressionTint, part.role === 'head_base' ? 1 : 0.45);
-    }
-
-    return {
-      mul: [clamp(mr, 0, 2), clamp(mg, 0, 2), clamp(mb, 0, 2)],
-      scr: [clamp(sr, 0, 1), clamp(sg, 0, 1), clamp(sb, 0, 1)],
-    };
-  }
-
   private getEffectiveZ(part: RigPart, params: RigParams, dynamicDrawOrder: boolean): { z: number; swapped: boolean } {
     if (!dynamicDrawOrder) return { z: part.zIndex, swapped: false };
     if (part.dynamicZ) {
@@ -688,16 +609,18 @@ export class Live2DWebGL2Renderer {
     }
 
     // Built-in Live2D anatomical Dynamic Draw Order:
-    // Far-side side-locks & ears gracefully step behind head_base (Z35) on large head turns!
+    // L = character's left (viewer's RIGHT), R = character's right (viewer's LEFT).
+    // When looking viewer-RIGHT (angleX > 11°), far-side viewer-RIGHT ear/side-hair (ear_l / hair_side_l)
+    // gracefully step behind head_base (Z35) while near-side (hair_side_r) stays in front!
     const ax = params.angleX;
     if (ax > 11) {
-      if (part.role === 'hair_side_r') return { z: 28, swapped: true };
-      if (part.role === 'ear_r') return { z: 16, swapped: true };
-      if (part.role === 'hair_side_l') return { z: part.zIndex + 2, swapped: true };
-    } else if (ax < -11) {
       if (part.role === 'hair_side_l') return { z: 28, swapped: true };
       if (part.role === 'ear_l') return { z: 16, swapped: true };
       if (part.role === 'hair_side_r') return { z: part.zIndex + 2, swapped: true };
+    } else if (ax < -11) {
+      if (part.role === 'hair_side_r') return { z: 28, swapped: true };
+      if (part.role === 'ear_r') return { z: 16, swapped: true };
+      if (part.role === 'hair_side_l') return { z: part.zIndex + 2, swapped: true };
     }
     return { z: part.zIndex, swapped: false };
   }
@@ -820,7 +743,7 @@ export class Live2DWebGL2Renderer {
     const yawNorm = params.angleX / 30;
     const frontHairGpu = loadedByRole.get('front_hair');
 
-    // Step 2: Render in z-order with 3-pass WebGL2 Stencil Buffer + Live2D Multiply/Screen Color
+    // Step 2: Render in z-order with 3-pass WebGL2 Stencil Buffer magic
     for (const gpu of activeOrdered) {
       const meta = gpu.meta;
       if (soloPartId && meta.id !== soloPartId) continue;
@@ -829,8 +752,6 @@ export class Live2DWebGL2Renderer {
       if (!st) continue;
       const drawOpacity = soloPartId === meta.id ? Math.max(0.85, st.opacity) : st.opacity;
       if (drawOpacity <= 0.004) continue;
-
-      const { mul, scr } = this.resolvePartColorGrade(meta, options.colorGrading, options.expressionTint);
 
       if (meta.clipBy && clippingMasksEnabled && !soloPartId && this.explodeMix < 0.15) {
         const maskGpu = loadedById.get(meta.clipBy) || loadedByRole.get(meta.clipBy);
@@ -846,13 +767,13 @@ export class Live2DWebGL2Renderer {
           gl.colorMask(true, true, true, true);
           gl.stencilFunc(meta.invertMask ? gl.NOTEQUAL : gl.EQUAL, 1, 0xff);
           gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-          this.drawMesh(gpu, drawOpacity, st.cheekBlush, st.sparkleBoost, st.cheekL, st.cheekR, 0, 0, 0, mul, scr);
+          this.drawMesh(gpu, drawOpacity, st.cheekBlush, st.sparkleBoost, st.cheekL, st.cheekR, 0);
           gl.disable(gl.STENCIL_TEST);
         } else {
-          this.drawMesh(gpu, drawOpacity, st.cheekBlush, st.sparkleBoost, st.cheekL, st.cheekR, 0, 0, 0, mul, scr);
+          this.drawMesh(gpu, drawOpacity, st.cheekBlush, st.sparkleBoost, st.cheekL, st.cheekR, 0);
         }
       } else {
-        this.drawMesh(gpu, drawOpacity, st.cheekBlush, st.sparkleBoost, st.cheekL, st.cheekR, 0, 0, 0, mul, scr);
+        this.drawMesh(gpu, drawOpacity, st.cheekBlush, st.sparkleBoost, st.cheekL, st.cheekR, 0);
       }
 
       // Pass A: Dynamic anime bangs cast shadow onto head_base (clipped strictly inside face skin!)
@@ -917,16 +838,14 @@ export class Live2DWebGL2Renderer {
           const target = loadedByRole.get(r);
           const tSt = target ? stateMap.get(target.meta.id) : null;
           if (target && target.meta.visible && tSt && tSt.opacity > 0.02) {
-            const tm = this.resolvePartColorGrade(target.meta, options.colorGrading, options.expressionTint);
-            this.drawMesh(target, tSt.opacity * 0.18, 0, 0, st.cheekL, st.cheekR, 0, 0, 0, tm.mul, tm.scr);
+            this.drawMesh(target, tSt.opacity * 0.18, 0, 0, st.cheekL, st.cheekR, 0);
           }
         }
         for (const r of ['brow_r', 'brow_l']) {
           const target = loadedByRole.get(r);
           const tSt = target ? stateMap.get(target.meta.id) : null;
           if (target && target.meta.visible && tSt && tSt.opacity > 0.02) {
-            const tm = this.resolvePartColorGrade(target.meta, options.colorGrading, options.expressionTint);
-            this.drawMesh(target, tSt.opacity * 0.52, 0, 0, st.cheekL, st.cheekR, 0, 0, 0, tm.mul, tm.scr);
+            this.drawMesh(target, tSt.opacity * 0.52, 0, 0, st.cheekL, st.cheekR, 0);
           }
         }
         gl.disable(gl.STENCIL_TEST);
@@ -1113,9 +1032,7 @@ export class Live2DWebGL2Renderer {
     cheekR: [number, number],
     mode: number,
     offsetX = 0,
-    offsetY = 0,
-    mulColor: [number, number, number] = [1, 1, 1],
-    scrColor: [number, number, number] = [0, 0, 0]
+    offsetY = 0
   ): void {
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, gpu.vertexBuffer);
@@ -1136,8 +1053,6 @@ export class Live2DWebGL2Renderer {
     gl.uniform2f(this.uCheekL, cheekL[0], cheekL[1]);
     gl.uniform2f(this.uCheekR, cheekR[0], cheekR[1]);
     gl.uniform1f(this.uSparkleBoost, sparkleBoost);
-    gl.uniform3f(this.uMultiplyColor, mulColor[0], mulColor[1], mulColor[2]);
-    gl.uniform3f(this.uScreenColor, scrColor[0], scrColor[1], scrColor[2]);
     gl.uniform1i(this.uMode, mode);
 
     if (mode === 1) {
@@ -1712,10 +1627,10 @@ export class Live2DWebGL2Renderer {
         const tailDepthY = (flags.glueEnabled ? 0.36 : 0.10) * (1 - tailBlend) + -0.22 * tailBlend;
         [x, y] = transformHeadPoint(x, y, tailDepthX, tailDepthY, 0.048);
       } else if (role === 'ear_l' || role === 'ear_r') {
-        const side = role === 'ear_l' ? 1 : -1;
+        const side = role === 'ear_l' ? 1 : -1; // ear_l = viewer's RIGHT (+1), ear_r = viewer's LEFT (-1)
         const pivX = gpu.meta.pivot.x * W;
-        // Reverse parallax + near/far ear foreshortening!
-        x = pivX + (x - pivX) * Math.max(0.58, 1 + ax * side * 0.24);
+        // Far ear (ax * side > 0) narrows as it turns behind the head; near ear opens up!
+        x = pivX + (x - pivX) * Math.max(0.58, 1 - ax * side * 0.24);
         [x, y] = transformHeadPoint(x, y, -0.32, -0.18, 0.04);
       } else if (role === 'head_base') {
         const [wx, wy] = evalBezier4x4(u, v, this.warpDx, this.warpDy);
@@ -1742,8 +1657,8 @@ export class Live2DWebGL2Renderer {
           const arch = evalBezier1D(u, 0, 1, 1, 0);
           y -= smileVal * 4.5 * scale * arch * ((v - 0.5) / 0.5);
         }
-        const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.11);
+        const side = isL ? 1 : -1; // Far eye (ax * side > 0) foreshortens horizontally on 3D turn!
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.11);
         [x, y] = transformHeadPoint(x, y, 0.72, 0.68, 0.05);
       } else if (role === 'eye_l_iris' || role === 'eye_r_iris') {
         const isL = role === 'eye_l_iris';
@@ -1764,7 +1679,7 @@ export class Live2DWebGL2Renderer {
           y = blinkCy + (y - blinkCy) * (0.08 + 0.92 * Math.min(1, openVal));
         }
         const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.09);
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.09);
         [x, y] = transformHeadPoint(x, y, 0.74, 0.69, 0.05);
       } else if (role === 'eye_l_highlight_main' || role === 'eye_r_highlight_main') {
         const isL = role === 'eye_l_highlight_main';
@@ -1779,7 +1694,7 @@ export class Live2DWebGL2Renderer {
         x = cx + (x - cx) * sx + gx;
         y = cy + (y - cy) * sy + gy;
         const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.09);
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.09);
         [x, y] = transformHeadPoint(x, y, 0.76, 0.7, 0.05);
       } else if (role === 'eye_l_highlight_sub' || role === 'eye_r_highlight_sub') {
         const isL = role === 'eye_l_highlight_sub';
@@ -1787,7 +1702,7 @@ export class Live2DWebGL2Renderer {
         x += p.eyeBallX * Math.max(6.5, B.w * 0.18) - phys.eyeJellyX * 2.1 * scale;
         y += -p.eyeBallY * Math.max(4.8, B.h * 0.13) + phys.eyeJellyY * 2.5 * scale;
         const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.09);
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.09);
         [x, y] = transformHeadPoint(x, y, 0.75, 0.7, 0.05);
       } else if (role === 'eye_l_lashes_upper' || role === 'eye_r_lashes_upper') {
         const isL = role === 'eye_l_lashes_upper';
@@ -1809,7 +1724,7 @@ export class Live2DWebGL2Renderer {
         y += phys.lashWiggle * 2.8 * scale * outerTip;
         x += phys.lashWiggle * 1.0 * scale * outerTip * (isL ? 1 : -1);
         const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.1);
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
         [x, y] = transformHeadPoint(x, y, 0.73, 0.69, 0.05);
       } else if (role === 'eye_l_lashes_lower' || role === 'eye_r_lashes_lower') {
         const isL = role === 'eye_l_lashes_lower';
@@ -1820,7 +1735,7 @@ export class Live2DWebGL2Renderer {
         // and ONLY curve gently upward when smiling (never moves down or up with upper lid)!
         y -= smileVal * 4.2 * scale * arch;
         const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.1);
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
         [x, y] = transformHeadPoint(x, y, 0.72, 0.68, 0.05);
       } else if (role === 'eye_l_crease' || role === 'eye_r_crease') {
         const isL = role === 'eye_l_crease';
@@ -1830,7 +1745,7 @@ export class Live2DWebGL2Renderer {
         const arch = evalBezier1D(u, 0.45, 1.05, 1.05, 0.45);
         y += Math.max(0, 1 - openVal) * 10.5 * scale * arch - Math.max(0, openVal - 1) * 8.5 * scale * arch - smileVal * 1.8 * scale * arch;
         const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.1);
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
         [x, y] = transformHeadPoint(x, y, 0.74, 0.7, 0.05);
       } else if (role === 'eye_l_closed' || role === 'eye_r_closed') {
         const isL = role === 'eye_l_closed';
@@ -1840,7 +1755,7 @@ export class Live2DWebGL2Renderer {
         // Align neutral closed lash right on the 68% stationary lower-lid meeting line, lifting into "^ ^" arc on smile!
         y += (1.38 - smileVal * 1.48) * 9.5 * scale * arch;
         const side = isL ? 1 : -1;
-        x = cx + (x - cx) * (1 - Math.max(0, -ax * side) * 0.1);
+        x = cx + (x - cx) * (1 - Math.max(0, ax * side) * 0.1);
         [x, y] = transformHeadPoint(x, y, 0.73, 0.69, 0.05);
       } else if (role === 'brow_l' || role === 'brow_r') {
         const isL = role === 'brow_l';
