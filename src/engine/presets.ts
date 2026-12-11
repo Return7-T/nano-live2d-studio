@@ -1,4 +1,11 @@
-import type { ExpressionId, MotionId, RigParams, VowelId } from '../types/rig';
+import type {
+  ColorGradingState,
+  ExpressionId,
+  MotionId,
+  PartColorGrade,
+  RigParams,
+  VowelId,
+} from '../types/rig';
 
 export const DEFAULT_RIG_PARAMS: RigParams = {
   angleX: 0,
@@ -92,6 +99,35 @@ export const EXPRESSION_PRESETS: ExpressionPreset[] = [
       cheekBlush: 0.52,
       armL: 0.24,
       armR: 0.24,
+    },
+  },
+  {
+    id: 'troubled',
+    label: '委屈',
+    overrides: {
+      angleY: -6,
+      angleZ: -5,
+      eyeLOpen: 0.86,
+      eyeROpen: 0.86,
+      eyeLSmile: 0.08,
+      eyeRSmile: 0.08,
+      eyeBallY: 0.14,
+      eyeSparkle: 0.78,
+      browLY: 0.36,
+      browRY: 0.36,
+      browLAngle: 0.76,
+      browRAngle: 0.76,
+      browLForm: -0.45,
+      browRForm: -0.45,
+      mouthOpenY: 0.22,
+      mouthForm: -0.68,
+      mouthFunnel: 0.18,
+      mouthPucker: 0.24,
+      mouthX: 0,
+      cheekPuff: 0,
+      cheekBlush: 0.36,
+      armL: -0.16,
+      armR: -0.16,
     },
   },
   {
@@ -265,6 +301,142 @@ export const MOTION_PRESETS: Array<{ id: MotionId; label: string; durationMs: nu
   { id: 'talk', label: '说话', durationMs: 2400 },
   { id: 'breeze', label: '微风', durationMs: 2200 },
   { id: 'bounce', label: '跳跃', durationMs: 1100 },
+];
+
+export const IDENTITY_COLOR_GRADE: PartColorGrade = {
+  multiply: [1, 1, 1],
+  screen: [0, 0, 0],
+};
+
+export const DEFAULT_COLOR_GRADING: ColorGradingState = {
+  presetId: 'original',
+  global: { multiply: [1, 1, 1], screen: [0, 0, 0] },
+  groups: {},
+};
+
+export interface ColorLightingPreset {
+  id: string;
+  label: string;
+  labelEn: string;
+  swatch: string;
+  state: ColorGradingState;
+}
+
+export const COLOR_LIGHTING_PRESETS: ColorLightingPreset[] = [
+  {
+    id: 'original',
+    label: '原画本色',
+    labelEn: 'Original',
+    swatch: 'linear-gradient(135deg, #f8fafc, #94a3b8)',
+    state: DEFAULT_COLOR_GRADING,
+  },
+  {
+    id: 'sakura_hair',
+    label: '樱花粉发',
+    labelEn: 'Sakura Hair',
+    swatch: 'linear-gradient(135deg, #fbcfe8, #ec4899)',
+    state: {
+      presetId: 'sakura_hair',
+      global: { multiply: [1, 0.98, 0.99], screen: [0.02, 0.0, 0.01] },
+      groups: {
+        hair: { multiply: [1.0, 0.62, 0.78], screen: [0.22, 0.05, 0.14] },
+      },
+    },
+  },
+  {
+    id: 'frost_silver',
+    label: '冰银幻发',
+    labelEn: 'Frost Silver',
+    swatch: 'linear-gradient(135deg, #e0f2fe, #60a5fa)',
+    state: {
+      presetId: 'frost_silver',
+      global: { multiply: [0.97, 0.99, 1.0], screen: [0.0, 0.02, 0.04] },
+      groups: {
+        hair: { multiply: [0.82, 0.9, 1.0], screen: [0.26, 0.3, 0.36] },
+        eyes: { multiply: [0.85, 0.96, 1.0], screen: [0.04, 0.1, 0.16] },
+      },
+    },
+  },
+  {
+    id: 'crimson_outfit',
+    label: '绯红换装',
+    labelEn: 'Crimson Outfit',
+    swatch: 'linear-gradient(135deg, #fca5a5, #dc2626)',
+    state: {
+      presetId: 'crimson_outfit',
+      global: { multiply: [1, 1, 1], screen: [0, 0, 0] },
+      groups: {
+        body: { multiply: [1.0, 0.66, 0.68], screen: [0.14, 0.01, 0.03] },
+      },
+    },
+  },
+  {
+    id: 'sunset_warm',
+    label: '日落暖阳',
+    labelEn: 'Golden Sunset',
+    swatch: 'linear-gradient(135deg, #fde68a, #f97316)',
+    state: {
+      presetId: 'sunset_warm',
+      global: { multiply: [1.0, 0.9, 0.8], screen: [0.1, 0.04, 0.0] },
+      groups: {},
+    },
+  },
+  {
+    id: 'cyber_neon',
+    label: '赛博霓虹',
+    labelEn: 'Cyber Neon',
+    swatch: 'linear-gradient(135deg, #22d3ee, #a855f7)',
+    state: {
+      presetId: 'cyber_neon',
+      global: { multiply: [0.88, 0.86, 1.0], screen: [0.06, 0.04, 0.14] },
+      groups: {
+        hair: { multiply: [0.82, 0.72, 1.0], screen: [0.1, 0.16, 0.24] },
+        eyes: { multiply: [0.92, 1.0, 1.0], screen: [0.06, 0.18, 0.22] },
+      },
+    },
+  },
+];
+
+/** Subtle expression-driven atmospheric Multiply/Screen tints (blended gently onto face/head). */
+export const EXPRESSION_COLOR_TINTS: Partial<Record<ExpressionId, PartColorGrade>> = {
+  troubled: { multiply: [0.94, 0.95, 1.0], screen: [0.0, 0.01, 0.04] },
+  tsun: { multiply: [0.98, 0.95, 0.97], screen: [0.02, 0.0, 0.01] },
+  shy_puff: { multiply: [1.0, 0.96, 0.96], screen: [0.04, 0.01, 0.02] },
+  surprised: { multiply: [1.0, 1.0, 1.0], screen: [0.04, 0.04, 0.03] },
+};
+
+export interface PhysicsStylePreset {
+  id: 'silky' | 'standard' | 'bouncy' | 'realistic';
+  label: string;
+  labelEn: string;
+  values: Pick<RigParams, 'physicsStrength' | 'hairStiffness' | 'airDamping' | 'eyeJellyStrength' | 'wind'>;
+}
+
+export const PHYSICS_STYLE_PRESETS: PhysicsStylePreset[] = [
+  {
+    id: 'silky',
+    label: '轻盈丝滑',
+    labelEn: 'Silky',
+    values: { physicsStrength: 1.25, hairStiffness: 0.74, airDamping: 0.56, eyeJellyStrength: 1.35, wind: 0.42 },
+  },
+  {
+    id: 'standard',
+    label: '均衡标准',
+    labelEn: 'Balanced',
+    values: { physicsStrength: 1.08, hairStiffness: 0.94, airDamping: 0.72, eyeJellyStrength: 1.28, wind: 0.28 },
+  },
+  {
+    id: 'bouncy',
+    label: '元气高弹',
+    labelEn: 'Bouncy',
+    values: { physicsStrength: 1.55, hairStiffness: 1.32, airDamping: 0.52, eyeJellyStrength: 1.72, wind: 0.36 },
+  },
+  {
+    id: 'realistic',
+    label: '沉稳写实',
+    labelEn: 'Grounded',
+    values: { physicsStrength: 0.72, hairStiffness: 1.15, airDamping: 1.08, eyeJellyStrength: 0.65, wind: 0.12 },
+  },
 ];
 
 export const CHARACTER_PROMPT_PRESETS = [

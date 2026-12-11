@@ -872,9 +872,43 @@ export function getPrecisionPartSpecs(
 
   specs.push(
     {
+      role: 'arm_r',
+      id: 'arm_r',
+      name: '右臂与衣袖（画左·肩关节）',
+      group: 'body',
+      zIndex: 18,
+      depth: -0.16,
+      followHead: 0.04,
+      physicsWeight: 0.45,
+      meshCols: 10,
+      meshRows: 16,
+      getPivot: (l) => ({
+        x: Math.max(0.08, l.bustCenter.x - l.bustCenter.w * 0.56),
+        y: Math.max(0.18, l.neckPivot.y + 0.06),
+      }),
+      prompt: `Extract ONLY the COMPLETE, 100% SOLID arm, sleeve, cuff, and hand on the VIEWER'S LEFT side of the character. Extend the upper shoulder cap smoothly inward by ~18 pixels behind the torso raglan seam (LIVE2D SHOULDER-TUCK) so shoulder-pivoted breathing swing NEVER opens a gap! Remove torso chest, neck, head, hair, and the opposite right-side arm completely. ${STYLE_LOCK} ${AMODAL_GUARD} ${REGISTRATION_GUARD}`,
+    },
+    {
+      role: 'arm_l',
+      id: 'arm_l',
+      name: '左臂与衣袖（画右·肩关节）',
+      group: 'body',
+      zIndex: 18,
+      depth: -0.16,
+      followHead: 0.04,
+      physicsWeight: 0.45,
+      meshCols: 10,
+      meshRows: 16,
+      getPivot: (l) => ({
+        x: Math.min(0.92, l.bustCenter.x + l.bustCenter.w * 0.56),
+        y: Math.max(0.18, l.neckPivot.y + 0.06),
+      }),
+      prompt: `Extract ONLY the COMPLETE, 100% SOLID arm, sleeve, cuff, and hand on the VIEWER'S RIGHT side of the character. Extend the upper shoulder cap smoothly inward by ~18 pixels behind the torso raglan seam (LIVE2D SHOULDER-TUCK) so shoulder-pivoted breathing swing NEVER opens a gap! Remove torso chest, neck, head, hair, and the opposite left-side arm completely. ${STYLE_LOCK} ${AMODAL_GUARD} ${REGISTRATION_GUARD}`,
+    },
+    {
       role: 'body',
       id: 'body',
-      name: '身体与服装（含颈塞）',
+      name: '躯干与衣领（含颈塞）',
       group: 'body',
       zIndex: 20,
       depth: -0.1,
@@ -883,7 +917,7 @@ export function getPrecisionPartSpecs(
       meshCols: 16,
       meshRows: 24,
       getPivot: (l) => l.neckPivot,
-      prompt: `Extract ONLY the COMPLETE, 100% SOLID neck, collar, shoulders, jacket/outfit, arms, skirt, and torso. Remove head, face, ears, and ALL hair strands. Reconstruct fabric/skin cleanly behind removed hair. LIVE2D NECK-PLUG: Extend the neck cylinder cleanly upward by 25% into the hidden jaw area with a smooth rounded skin top. ${STYLE_LOCK} ${AMODAL_GUARD} ${REGISTRATION_GUARD}`,
+      prompt: `Extract ONLY the COMPLETE, 100% SOLID neck, collar, chest torso, jacket/top, skirt/waist, and upper legs — cleanly removing both hanging outer arms/sleeves along the natural shoulder/raglan seam (the arms are separate layers tucked behind zIndex 18). Remove head, face, ears, and ALL hair strands. Reconstruct fabric/skin cleanly behind removed hair. LIVE2D NECK-PLUG & GLUE SEAM: Extend the neck cylinder cleanly upward by 28% into the hidden jaw area with a smooth rounded skin top so head tilt/turn never cracks at the chin. ${STYLE_LOCK} ${AMODAL_GUARD} ${REGISTRATION_GUARD}`,
     },
     {
       role: 'ear_r',
@@ -916,7 +950,7 @@ export function getPrecisionPartSpecs(
     {
       role: 'head_base',
       id: 'head_base',
-      name: '无耳脸部底模（保留原厚涂光影）',
+      name: '无耳脸部底模（含补全额头）',
       group: 'head',
       zIndex: 35,
       depth: 0.05,
@@ -925,7 +959,7 @@ export function getPrecisionPartSpecs(
       meshCols: 16,
       meshRows: 16,
       getPivot: (l) => l.headPivot,
-      prompt: `Extract the EARLESS, FEATURELESS oval head and face skin base from the input illustration while STRICTLY PRESERVING the exact original painterly skin complexion, warm rosy peach cheek blush, soft jaw/cheek shading, and delicate painterly jawline contour! Do NOT whiten, flatten, or cel-shade the face! Keep the exact cheek blush and painterly shading untouched; ONLY erase the eyes, eyelashes, eyebrows, nose, mouth, front bangs, ears, and neck below the chin, seamlessly inpainting the erased forehead/eye/mouth patches with matching painterly skin texture. ${STYLE_LOCK} ${AMODAL_GUARD} ${REGISTRATION_GUARD}`,
+      prompt: `Extract the EARLESS, FEATURELESS oval head and face skin base from the input illustration while STRICTLY PRESERVING the exact original painterly skin complexion, warm rosy peach cheek blush, soft jaw/cheek shading, and delicate painterly jawline contour! Do NOT whiten, flatten, or cel-shade the face! LIVE2D FOREHEAD OVERPAINT (描き足し): Completely remove ALL front bangs and hair strands covering the forehead/temples, and solidly inpaint the entire hidden forehead oval with matching clean painterly skin so lifting or swaying bangs NEVER reveals dark hair residue or blank cutouts. Erase eyes, eyelashes, eyebrows, nose, mouth, ears, and neck below the chin cleanly. ${STYLE_LOCK} ${AMODAL_GUARD} ${REGISTRATION_GUARD}`,
     },
     {
       role: 'nose',

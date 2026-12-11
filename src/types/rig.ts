@@ -90,6 +90,36 @@ export interface AvatarLandmarks {
   hasLongBackHair?: boolean;
 }
 
+export interface PartColorGrade {
+  /** Live2D Multiply Color RGB in [0..1] (default [1, 1, 1] = identity). */
+  multiply: [number, number, number];
+  /** Live2D Screen Color RGB in [0..1] (default [0, 0, 0] = identity). */
+  screen: [number, number, number];
+}
+
+export type ColorGradeScope = 'global' | 'hair' | 'body' | 'eyes' | 'face';
+
+export interface ColorGradingState {
+  presetId: string;
+  global: PartColorGrade;
+  groups: Partial<Record<'hair' | 'body' | 'eyes' | 'face', PartColorGrade>>;
+}
+
+export interface DynamicZRule {
+  param: 'angleX' | 'angleY';
+  threshold: number;
+  direction: 'gt' | 'lt';
+  zOffset: number;
+}
+
+export type KeyformSlot = 'left' | 'right' | 'up' | 'down';
+
+export interface KeyformOffset {
+  offsetX?: number;
+  offsetY?: number;
+  scale?: number;
+}
+
 export interface RigPart {
   id: string;
   name: string;
@@ -109,10 +139,19 @@ export interface RigPart {
   followHead: number;
   /** Optional part ID whose deformed alpha writes to WebGL2 stencil buffer to clip this part. */
   clipBy?: string;
+  /** When true, inverts the clipping mask (draws outside the mask silhouette instead of inside). */
+  invertMask?: boolean;
+  /** Optional per-part Multiply / Screen tint override. */
+  multiplyColor?: [number, number, number];
+  screenColor?: [number, number, number];
+  /** Optional angle-driven dynamic draw order rule (Live2D Dynamic Draw Order). */
+  dynamicZ?: DynamicZRule;
   /** Optional user fine-tune pixel offsets & uniform scale (e.g. from Hair Fit Adjuster). */
   offsetX?: number;
   offsetY?: number;
   scale?: number;
+  /** Optional multi-angle keyform calibration offsets; 4 diagonal corners are bilinearly synthesized automatically. */
+  keyformOffsets?: Partial<Record<KeyformSlot, KeyformOffset>>;
   /** True when the imageUrl is full-canvas (needs bounds auto-crop on load). */
   fullCanvas?: boolean;
   source: 'nano-banana-3' | 'micro-split' | 'psd-import' | 'local-smart' | 'preset';
@@ -211,6 +250,7 @@ export type StageBackground = 'studio' | 'dark' | 'transparent' | 'chroma';
 export type ExpressionId =
   | 'normal'
   | 'happy'
+  | 'troubled'
   | 'tsun'
   | 'wink'
   | 'surprised'
@@ -219,15 +259,23 @@ export type ExpressionId =
   | 'smirk';
 export type VowelId = 'closed' | 'A' | 'I' | 'U' | 'E' | 'O';
 export type MotionId = 'nod' | 'tilt' | 'talk' | 'breeze' | 'bounce';
+export type BlinkRate = 'calm' | 'normal' | 'lively';
 
 export interface ViewerSettings {
   trackingMode: TrackingMode;
   autoBlink: boolean;
+  blinkRate: BlinkRate;
   autoBreath: boolean;
   physicsEnabled: boolean;
+  glueEnabled: boolean;
+  clippingMasksEnabled: boolean;
+  dynamicDrawOrder: boolean;
   bangsShadow: boolean;
   eyeThroughBangs: boolean;
   showMesh: boolean;
+  showDeformers: boolean;
+  explodedView: boolean;
+  soloPartId: string | null;
   editLandmarks: boolean;
   background: StageBackground;
   darkUi: boolean;
