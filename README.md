@@ -33,6 +33,8 @@
 > - **AI 在线拆件（BYOK）**：点击网页右上角 **API** 填入自己的 Google Gemini API Key，即可在浏览器中直接体验 Nano Banana 3 自动生成与 38 层拆件。
 > - **需要真透明无边框桌面宠物？** 请按下方 [快速开始](#快速开始) 在本地运行 `npm run dev` 或 `npm run desktop:standalone`（Electron 原生透明窗口需本地运行）。
 
+> **兼容外部播放器**：导出的 38 层 `rig.json` 运行包或分层 `.psd` 也可直接拖入开源 WebGL2 播放器 [LivLiv Player](https://github.com/livliv-dev/player) 的 [在线导入页](https://livliv-dev.github.io/player/example/import.html)（`@livliv-dev/player/import`，Apache-2.0）进行网页嵌入、音频/文本口型同步、捏脸互动或导出 `.livliv`。
+
 ---
 
 ## 核心特性
