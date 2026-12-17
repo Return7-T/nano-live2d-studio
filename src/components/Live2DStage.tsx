@@ -122,7 +122,7 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
     },
     ref
   ) => {
-    const { isEn, tr } = useI18n();
+    const { tr } = useI18n();
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const rendererRef = useRef<Live2DWebGL2Renderer | null>(null);
@@ -1083,7 +1083,7 @@ export const Live2DStage = React.forwardRef<Live2DStageHandle, Live2DStageProps>
                     style={{ backgroundColor: pin.color }}
                   />
                   <span className="absolute left-1/2 top-4 -translate-x-1/2 whitespace-nowrap rounded bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-medium text-white shadow">
-                    {isEn ? pin.labelEn : pin.label}
+                    {tr(pin.label, pin.labelEn)}
                   </span>
                 </div>
               );

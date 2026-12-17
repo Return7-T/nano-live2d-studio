@@ -1,140 +1,98 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect } from 'react';
 import type { ExpressionId, MotionId, PartRole } from './types/rig';
+import { translateToVi } from './vi';
 
-export type Locale = 'zh' | 'en';
-
-const STORAGE_KEY = 'nano_live2d_lang_v1';
-
-function loadInitialLocale(): Locale {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'zh') return saved;
-  } catch {
-    // ignore storage restriction
-  }
-  return 'zh';
-}
+export type Locale = 'vi';
 
 interface I18nContextValue {
   locale: Locale;
-  isEn: boolean;
-  setLocale: (next: Locale) => void;
-  toggleLocale: () => void;
   tr: (zh: string, en: string) => string;
 }
 
 const I18nContext = createContext<I18nContextValue>({
-  locale: 'zh',
-  isEn: false,
-  setLocale: () => {},
-  toggleLocale: () => {},
-  tr: (zh) => zh,
+  locale: 'vi',
+  tr: (zh, en) => translateToVi(zh, en),
 });
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [locale, setLocaleState] = useState<Locale>(() => loadInitialLocale());
-
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore
-    }
+  useEffect(() => {
+    document.documentElement.lang = 'vi';
+    document.title = 'IZUMI Live2D Studio · Tách lớp AI & Bắt mặt 52-ARKit';
   }, []);
 
-  const toggleLocale = useCallback(() => {
-    setLocale(locale === 'zh' ? 'en' : 'zh');
-  }, [locale, setLocale]);
+  const tr = useCallback((zh: string, en: string) => translateToVi(zh, en), []);
 
-  useEffect(() => {
-    document.documentElement.lang = locale === 'en' ? 'en' : 'zh-CN';
-    document.title =
-      locale === 'en'
-        ? 'NanoLive2D Studio · AI Live2D Rigging & 52-ARKit Mocap'
-        : 'NanoLive2D Studio · AI 分层拆件与 52-ARKit 实时面捕';
-  }, [locale]);
-
-  const tr = useCallback((zh: string, en: string) => (locale === 'en' ? en : zh), [locale]);
-
-  return (
-    <I18nContext.Provider value={{ locale, isEn: locale === 'en', setLocale, toggleLocale, tr }}>
-      {children}
-    </I18nContext.Provider>
-  );
+  return <I18nContext.Provider value={{ locale: 'vi', tr }}>{children}</I18nContext.Provider>;
 };
 
 export function useI18n(): I18nContextValue {
   return useContext(I18nContext);
 }
 
-export const EXPR_LABELS: Record<ExpressionId, { zh: string; en: string }> = {
-  normal: { zh: '默认', en: 'Normal' },
-  happy: { zh: '开心', en: 'Happy' },
-  troubled: { zh: '委屈', en: 'Troubled' },
-  tsun: { zh: '傲娇', en: 'Tsun' },
-  wink: { zh: '眨眼', en: 'Wink' },
-  surprised: { zh: '惊喜', en: 'Surprised' },
-  shy_puff: { zh: '害羞', en: 'Shy' },
-  sleepy: { zh: '困倦', en: 'Sleepy' },
-  smirk: { zh: '坏笑', en: 'Smirk' },
+export const EXPR_LABELS: Record<ExpressionId, { vi: string }> = {
+  normal: { vi: 'Mặc định' },
+  happy: { vi: 'Vui vẻ' },
+  troubled: { vi: 'Ủ rũ' },
+  tsun: { vi: 'Kiêu kỳ' },
+  wink: { vi: 'Nháy mắt' },
+  surprised: { vi: 'Ngạc nhiên' },
+  shy_puff: { vi: 'Ngại ngùng' },
+  sleepy: { vi: 'Buồn ngủ' },
+  smirk: { vi: 'Cười khẩy' },
 };
 
-export const MOTION_LABELS: Record<MotionId, { zh: string; en: string }> = {
-  nod: { zh: '点头', en: 'Nod' },
-  tilt: { zh: '歪头', en: 'Tilt' },
-  talk: { zh: '说话', en: 'Talk' },
-  breeze: { zh: '微风', en: 'Breeze' },
-  bounce: { zh: '跳跃', en: 'Bounce' },
+export const MOTION_LABELS: Record<MotionId, { vi: string }> = {
+  nod: { vi: 'Gật đầu' },
+  tilt: { vi: 'Nghiêng đầu' },
+  talk: { vi: 'Nói chuyện' },
+  breeze: { vi: 'Gió nhẹ' },
+  bounce: { vi: 'Nhún nhảy' },
 };
 
-const PART_ROLE_EN: Partial<Record<PartRole, string>> = {
-  back_hair: 'Back Hair',
-  twin_tail_r: 'Twin-Tail (Left)',
-  twin_tail_l: 'Twin-Tail (Right)',
-  arm_r: 'Arm & Sleeve (Left)',
-  arm_l: 'Arm & Sleeve (Right)',
-  body: 'Torso & Outfit',
-  neck_shadow: 'Neck Cast Shadow',
-  ear_r: 'Ear (Left)',
-  ear_l: 'Ear (Right)',
-  head_base: 'Face Skin Base',
-  nose: 'Nose',
-  eye_r_sclera: 'Eye Sclera (Left)',
-  eye_l_sclera: 'Eye Sclera (Right)',
-  eye_r_iris: 'Eye Iris (Left)',
-  eye_l_iris: 'Eye Iris (Right)',
-  eye_r_highlight_sub: 'Eye Sub-Highlight (L)',
-  eye_l_highlight_sub: 'Eye Sub-Highlight (R)',
-  eye_r_highlight_main: 'Eye Highlight (L)',
-  eye_l_highlight_main: 'Eye Highlight (R)',
-  eye_r_lashes_lower: 'Lower Lashes (L)',
-  eye_l_lashes_lower: 'Lower Lashes (R)',
-  eye_r_lashes_upper: 'Upper Lashes (L)',
-  eye_l_lashes_upper: 'Upper Lashes (R)',
-  eye_r_crease: 'Eyelid Crease (L)',
-  eye_l_crease: 'Eyelid Crease (R)',
-  eye_r_closed: 'Closed Eye Arc (L)',
-  eye_l_closed: 'Closed Eye Arc (R)',
-  mouth_cavity: 'Mouth Cavity',
-  mouth_tongue: 'Tongue',
-  mouth_teeth: 'Upper Teeth',
-  mouth_lip_open: 'Open Lips',
-  mouth_pout: 'Pout / O-Mouth',
-  mouth_closed: 'Closed Mouth',
-  brow_r: 'Eyebrow (Left)',
-  brow_l: 'Eyebrow (Right)',
-  hair_side_r: 'Side Hair (Left)',
-  hair_side_l: 'Side Hair (Right)',
-  front_hair: 'Front Bangs',
-  ahoge: 'Top Ahoge',
-  accessory: 'Accessory',
-  custom: 'Custom Layer',
+const PART_ROLE_VI: Partial<Record<PartRole, string>> = {
+  back_hair: 'Tóc sau',
+  twin_tail_r: 'Đuôi tóc (Trái)',
+  twin_tail_l: 'Đuôi tóc (Phải)',
+  arm_r: 'Tay & Tay áo (Trái)',
+  arm_l: 'Tay & Tay áo (Phải)',
+  body: 'Thân & Trang phục',
+  neck_shadow: 'Bóng đổ cổ',
+  ear_r: 'Tai (Trái)',
+  ear_l: 'Tai (Phải)',
+  head_base: 'Nền da mặt',
+  nose: 'Mũi',
+  eye_r_sclera: 'Lòng trắng mắt (Trái)',
+  eye_l_sclera: 'Lòng trắng mắt (Phải)',
+  eye_r_iris: 'Mống mắt (Trái)',
+  eye_l_iris: 'Mống mắt (Phải)',
+  eye_r_highlight_sub: 'Đốm sáng phụ mắt (T)',
+  eye_l_highlight_sub: 'Đốm sáng phụ mắt (P)',
+  eye_r_highlight_main: 'Đốm sáng chính mắt (T)',
+  eye_l_highlight_main: 'Đốm sáng chính mắt (P)',
+  eye_r_lashes_lower: 'Mi dưới (T)',
+  eye_l_lashes_lower: 'Mi dưới (P)',
+  eye_r_lashes_upper: 'Mi trên (T)',
+  eye_l_lashes_upper: 'Mi trên (P)',
+  eye_r_crease: 'Nếp mí (T)',
+  eye_l_crease: 'Nếp mí (P)',
+  eye_r_closed: 'Đường mắt nhắm (T)',
+  eye_l_closed: 'Đường mắt nhắm (P)',
+  mouth_cavity: 'Khoang miệng',
+  mouth_tongue: 'Lưỡi',
+  mouth_teeth: 'Răng trên',
+  mouth_lip_open: 'Môi mở',
+  mouth_pout: 'Môi chu / Chữ O',
+  mouth_closed: 'Miệng ngậm',
+  brow_r: 'Lông mày (Trái)',
+  brow_l: 'Lông mày (Phải)',
+  hair_side_r: 'Tóc mai (Trái)',
+  hair_side_l: 'Tóc mai (Phải)',
+  front_hair: 'Tóc mái trước',
+  ahoge: 'Tóc dựng (Ahoge)',
+  accessory: 'Phụ kiện',
+  custom: 'Lớp tùy chỉnh',
 };
 
-export function getPartDisplayName(role: PartRole, fallbackZh: string, locale: Locale): string {
-  if (locale === 'en') {
-    return PART_ROLE_EN[role] || fallbackZh;
-  }
-  return fallbackZh;
+export function getPartDisplayName(role: PartRole, fallback: string, _locale?: Locale): string {
+  return PART_ROLE_VI[role] || fallback;
 }

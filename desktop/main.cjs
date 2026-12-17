@@ -235,20 +235,20 @@ function updateTrayMenu() {
   const isVisible = mainWin && !mainWin.isDestroyed() ? mainWin.isVisible() : false;
   const menu = Menu.buildFromTemplate([
     {
-      label: 'NanoLive2D 透明桌宠',
+      label: 'IZUMI Live2D Desktop Pet trong suốt',
       enabled: false,
     },
     { type: 'separator' },
     {
-      label: `一键换边 · 左 ⇄ 右 (${SWAP_HOTKEY_LABEL})`,
+      label: `Đổi bên · Trái ⇄ Phải (${SWAP_HOTKEY_LABEL})`,
       click: () => swapDesktopSide(),
     },
     {
-      label: clickThrough ? `解锁鼠标拖动 (${HOTKEY_LABEL})` : `锁定鼠标穿透 (${HOTKEY_LABEL})`,
+      label: clickThrough ? `Mở khóa kéo chuột (${HOTKEY_LABEL})` : `Khóa xuyên chuột (${HOTKEY_LABEL})`,
       click: () => setClickThroughState(!clickThrough),
     },
     {
-      label: isVisible ? '隐藏桌宠窗口' : '显示桌宠窗口',
+      label: isVisible ? 'Ẩn cửa sổ thú cưng' : 'Hiện cửa sổ thú cưng',
       click: () => {
         if (!mainWin || mainWin.isDestroyed()) return;
         if (mainWin.isVisible()) mainWin.hide();
@@ -257,7 +257,7 @@ function updateTrayMenu() {
       },
     },
     {
-      label: '重置位置与默认大小',
+      label: 'Đặt lại vị trí & kích thước mặc định',
       click: () => {
         if (!mainWin || mainWin.isDestroyed()) return;
         mainWin.setBounds(getDefaultBounds());
@@ -265,14 +265,14 @@ function updateTrayMenu() {
       },
     },
     {
-      label: '在浏览器打开主控制台',
+      label: 'Mở bảng điều khiển trên trình duyệt',
       click: () => {
         void shell.openExternal(studioOrigin);
       },
     },
     { type: 'separator' },
     {
-      label: '退出透明桌宠',
+      label: 'Thoát Desktop Pet',
       click: () => app.quit(),
     },
   ]);
@@ -292,7 +292,7 @@ function createTray() {
   if (tray) return;
   try {
     tray = new Tray(createTrayIcon());
-    tray.setToolTip(`NanoLive2D 透明桌宠 · ${HOTKEY_LABEL} 切换穿透`);
+    tray.setToolTip(`IZUMI Live2D Desktop Pet · ${HOTKEY_LABEL} bật/tắt xuyên chuột`);
     if (isWin) {
       tray.on('click', () => {
         if (!mainWin || mainWin.isDestroyed()) return;
