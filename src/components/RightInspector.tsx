@@ -246,7 +246,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
   onHighlightPart,
   onRegeneratePart,
 }) => {
-  const { locale, isEn, tr } = useI18n();
+  const { locale, tr } = useI18n();
   const [tab, setTab] = useState<InspectorTab>('params');
   const [layerFilter, setLayerFilter] = useState<'all' | PartGroup>('all');
   const [expandedMaskPartId, setExpandedMaskPartId] = useState<string | null>(null);
@@ -421,7 +421,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                   onClick={() => setOpenGroups((g) => ({ ...g, [group.id]: !isOpen }))}
                   className="w-full flex items-center justify-between py-0.5 text-[11.5px] font-semibold cursor-pointer"
                 >
-                  <span>{isEn ? group.titleEn : group.title}</span>
+                  <span>{tr(group.title, group.titleEn)}</span>
                   {isOpen ? (
                     <CaretDown className={`w-3.5 h-3.5 ${subCls}`} />
                   ) : (
@@ -477,7 +477,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                               <button
                                 key={idx}
                                 type="button"
-                                title={isEn ? pt.titleEn : pt.title}
+                                title={tr(pt.title, pt.titleEn)}
                                 onPointerDown={(e) => {
                                   e.stopPropagation();
                                   onBatchParamsChange({
@@ -509,7 +509,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                     {group.items.map((item) => {
                       const isBipolar = item.min < 0 && item.max > 0;
                       const zeroPct = isBipolar ? ((0 - item.min) / (item.max - item.min)) * 100 : 0;
-                      const displayLabel = isEn ? item.labelEn : item.label;
+                      const displayLabel = tr(item.label, item.labelEn);
                       return (
                         <div
                           key={item.key}
@@ -625,7 +625,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                 {PHYS_METERS.map((m) => (
                   <div key={m.key} className="select-none">
                     <div className="flex items-center justify-between text-[10.5px] mb-1">
-                      <span className={subCls}>{isEn ? m.labelEn : m.label}</span>
+                      <span className={subCls}>{tr(m.label, m.labelEn)}</span>
                       <span
                         ref={registerPhysRef(m.key, 'value')}
                         className={`font-mono-num text-[10px] ${subCls}`}
@@ -696,7 +696,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                       : 'bg-zinc-900/5 text-zinc-600 hover:bg-zinc-900/10'
                   }`}
                 >
-                  {isEn ? f.labelEn : f.label}
+                  {tr(f.label, f.labelEn)}
                 </button>
               ))}
             </div>
@@ -943,7 +943,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                       : 'bg-zinc-900/5 text-zinc-600 hover:bg-zinc-900/10'
                   }`}
                 >
-                  {isEn ? r.en : r.zh}
+                  {tr(r.zh, r.en)}
                 </button>
               ))}
             </div>
@@ -968,7 +968,7 @@ export const RightInspector: React.FC<RightInspectorProps> = ({
                         : subCardCls
                     }`}
                   >
-                    {isEn ? preset.labelEn : preset.label}
+                    {tr(preset.label, preset.labelEn)}
                   </button>
                 ))}
               </div>

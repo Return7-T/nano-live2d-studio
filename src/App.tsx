@@ -11,7 +11,6 @@ import {
   DownloadSimple,
   FileCode,
   FolderOpen,
-  Globe,
   GridFour,
   Key,
   LockSimple,
@@ -216,7 +215,7 @@ const EMPTY_MODEL: AvatarModel = {
 };
 
 export default function App() {
-  const { locale, isEn, toggleLocale, tr } = useI18n();
+  const { tr } = useI18n();
   const prefersReduced = useReducedMotion();
   const [builtInPresets, setBuiltInPresets] = useState<AvatarModel[]>([]);
   const [hiddenPresetIds, setHiddenPresetIds] = useState<string[]>(() => loadHiddenPresetIds());
@@ -374,7 +373,7 @@ export default function App() {
       setDesktopClickThrough(locked);
       showToast(
         locked
-          ? tr(`已开启鼠标穿透（按 ${hotkey} 解锁拖动）`, `Click-through locked (press ${hotkey} to unlock)`)
+          ? `Đã khóa xuyên chuột (nhấn ${hotkey} để mở khóa)`
           : tr('已解锁拖动与缩放', 'Drag & resize unlocked')
       );
     });
@@ -748,7 +747,7 @@ export default function App() {
     async (file: File) => {
       try {
         await audioAnalyzerRef.current.loadAudioFile(file);
-        showToast(tr(`正在播放音频对口型：${file.name}`, `Audio lip-sync playing: ${file.name}`));
+        showToast(`Đang phát âm thanh nhép môi: ${file.name}`);
       } catch (err: any) {
         showToast(err?.message || tr('音频文件加载失败', 'Failed to load audio file'));
       }
@@ -897,7 +896,7 @@ export default function App() {
         syncChannelRef.current?.postMessage({ type: 'model', modelId: preset.id, from: 'overlay' });
         pushSyncToServer({ type: 'model', modelId: preset.id, from: 'overlay' });
       }
-      showToast(tr(`已切换至 ${preset.name}`, `Switched to ${preset.id.includes('pro') ? 'Painterly v3' : 'Cel Edition'}`));
+      showToast(`Đã chuyển sang ${preset.id.includes('pro') ? 'Sơn dầu v3 (Painterly)' : 'Hoạt hình (Cel)'}`);
     },
     [isOverlayRoute, pushSyncToServer, showToast, tr]
   );
@@ -1189,9 +1188,9 @@ export default function App() {
     ? 'text-zinc-300 hover:bg-white/10 hover:text-white'
     : 'text-zinc-600 hover:bg-zinc-900/6 hover:text-zinc-900';
   const currentBgObj = BG_ORDER.find((b) => b.id === settings.background) || BG_ORDER[0];
-  const currentBgLabel = isEn ? currentBgObj.labelEn : currentBgObj.label;
-  const exprLabel = (id: ExpressionId) => (isEn ? EXPR_LABELS[id].en : EXPR_LABELS[id].zh);
-  const motionLabel = (id: MotionId) => (isEn ? MOTION_LABELS[id].en : MOTION_LABELS[id].zh);
+  const currentBgLabel = tr(currentBgObj.label, currentBgObj.labelEn);
+  const exprLabel = (id: ExpressionId) => EXPR_LABELS[id].vi;
+  const motionLabel = (id: MotionId) => MOTION_LABELS[id].vi;
 
   // ZERO-UI PURE TRANSPARENT / CHROMA OVERLAY & CROSS-PLATFORM BORDERLESS DESKTOP AVATAR MODE
   if (isOverlayRoute) {
@@ -1317,7 +1316,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={quickCycleExpr}
-                  title={tr(`切换表情（当前：${exprLabel(activeExpression)}）`, `Cycle expression (${exprLabel(activeExpression)})`)}
+                  title={`Đổi biểu cảm (hiện tại: ${exprLabel(activeExpression)})`}
                   className={`inline-flex items-center gap-1 rounded-full ${hideExprText ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-medium hover:bg-white/15 cursor-pointer whitespace-nowrap`}
                 >
                   <Smiley className="w-3.5 h-3.5 text-orange-400" />
@@ -1326,7 +1325,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => window.nanoDesktop?.swapScreenSide?.()}
-                  title={tr(`一键换边（左 ⇄ 右，避开右下角确认按钮 · ${swapHotkeyLabel}）`, `Swap screen side Left ⇄ Right (${swapHotkeyLabel})`)}
+                  title={`Đổi bên màn hình Trái ⇄ Phải (${swapHotkeyLabel})`}
                   className={`inline-flex items-center gap-1 rounded-full ${compactBar ? 'p-1.5' : 'px-2 py-1'} text-[10.5px] font-medium hover:bg-white/15 cursor-pointer whitespace-nowrap`}
                 >
                   <ArrowsLeftRight className="w-3.5 h-3.5 text-sky-400" />
@@ -1343,7 +1342,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => window.nanoDesktop?.setClickThrough(true)}
-                  title={tr(`锁定鼠标穿透（录屏防误触，按 ${hotkeyLabel} 解锁）`, `Lock click-through (press ${hotkeyLabel} to unlock)`)}
+                  title={`Khóa xuyên chuột (nhấn ${hotkeyLabel} để mở khóa)`}
                   className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"
                 >
                   {desktopClickThrough ? <LockSimple className="w-3.5 h-3.5 text-orange-400" /> : <LockSimpleOpen className="w-3.5 h-3.5" />}
@@ -1592,10 +1591,7 @@ export default function App() {
                   {overlayClientCount > 0 && (
                     <div className="flex items-center gap-1.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      {tr(
-                        `已连接 ${overlayClientCount} 个桌面/OBS 窗口（单面捕实时同步中）`,
-                        `${overlayClientCount} desktop/OBS overlay synced live`
-                      )}
+                      {`Đang đồng bộ ${overlayClientCount} cửa sổ Desktop/OBS trực tiếp`}
                     </div>
                   )}
                   <button
@@ -1791,17 +1787,6 @@ export default function App() {
           className={`p-1.5 rounded-lg transition cursor-pointer ${subtleBtn}`}
         >
           {darkUi ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
-
-        {/* Bilingual Language Switcher (中文 / EN) */}
-        <button
-          type="button"
-          onClick={toggleLocale}
-          title={tr('Switch interface to English', '切换界面为简体中文')}
-          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${subtleBtn}`}
-        >
-          <Globe className="w-3.5 h-3.5" />
-          <span>{locale === 'zh' ? 'EN' : '中'}</span>
         </button>
 
         <button

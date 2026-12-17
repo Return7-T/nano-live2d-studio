@@ -63,14 +63,14 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
   onResetPart,
   onResetAllHair,
 }) => {
-  const { isEn, tr } = useI18n();
+  const { tr } = useI18n();
   const prefersReduced = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string>('');
   const [activeSlot, setActiveSlot] = useState<HairKeyformMode>('center');
 
   const getHairName = (p: RigPart) => {
     const entry = SHORT_HAIR_NAME[p.role];
-    return entry ? (isEn ? entry.en : entry.zh) : p.name;
+    return entry ? tr(entry.zh, entry.en) : p.name;
   };
 
   useEffect(() => {
@@ -267,7 +267,7 @@ export const HairAdjustPopover: React.FC<HairAdjustPopoverProps> = ({
                               : 'bg-zinc-900/5 text-zinc-700 hover:bg-zinc-900/10'
                           }`}
                         >
-                          {isEn ? slot.labelEn : slot.label}
+                          {tr(slot.label, slot.labelEn)}
                           {edited && (
                             <span
                               className={`absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full ${
